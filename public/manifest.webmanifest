@@ -1,0 +1,35 @@
+{
+  "name": "ねこのみずたまり",
+  "short_name": "みずたまり",
+  "start_url": "/neko-mizutamari/",
+  "scope": "/neko-mizutamari/",
+  "display": "standalone",
+  "background_color": "#f6f5ef",
+  "theme_color": "#f6f5ef",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/neko-mizutamari/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/neko-mizutamari/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/neko-mizutamari/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "/neko-mizutamari/",
+  "description": "数字の猫の部屋ごとに水たまりを並べるパズル。手筋が順に登場。全 40 面。",
+  "lang": "ja",
+  "categories": [
+    "games",
+    "puzzle"
+  ]
+}
