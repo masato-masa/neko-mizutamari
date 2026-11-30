@@ -29,7 +29,9 @@ export function attempt(w: number, j: number, pl: Plan, rnd: () => number): Cand
   const cheap = allow & ~(1 << R.TRY) & ~(1 << R.CASE);
   const need = pl.need[j];
   let rm = makeRooms(W, H, rnd, pl.areaMin, pl.areaMax, pl.pSplit);
-  let sol = makeSol(W, H, rm, rnd, pl.density, line);
+  // W1〜W4（hiMerge）: みずの 割合を 候補ごとに ふって、0 や 少ない にわが ふえる（大きな にわが 解ける）ものも 集める。えらぶのは combine の 重み
+  const dens = pl.hiMerge ? 0.14 + rnd() * 0.16 : pl.density;
+  let sol = makeSol(W, H, rm, rnd, dens, line);
   if (!sol) return no('sol');
   let solStr = sol.map((b) => (b ? '#' : '.')).join('');
   const id = `${w + 1}-${j + 1}`;
@@ -71,7 +73,7 @@ export function attempt(w: number, j: number, pl: Plan, rnd: () => number): Cand
   if (!solved) return no('refine');
   // へらせる だけ へらす: にわを くっつける → 数字を かくす（解ける かぎり）
   const reduce = (al: number): void => {
-    for (let pass = 0; pass < 2; pass++) {
+    for (let pass = 0; pass < (pl.hiMerge ? 4 : 2); pass++) {
       const prs = shuffle(mergeable(W, rm), rnd);
       let cur = rm;
       let ck = k;
@@ -86,7 +88,8 @@ export function attempt(w: number, j: number, pl: Plan, rnd: () => number): Cand
           const k2 = ck.filter((_, r) => r !== b);
           k2[a] = (ck[a]! < 0 ? 0 : ck[a]!) + (ck[b]! < 0 ? 0 : ck[b]!);
           if (ck[a]! < 0 || ck[b]! < 0) k2[a] = -1;
-          if (k2[a]! < 0) continue;
+          // 数字の ない にわとも くっつけて よい（大きな にわを 好む: pl.hiMerge）。くっつけた にわは 数字なし
+          if (k2[a]! < 0 && !pl.hiMerge) continue;
           if (humanSolve(puzOf(mk(rm2, k2)), al).solved) {
             cur = rm2;
             ck = k2;

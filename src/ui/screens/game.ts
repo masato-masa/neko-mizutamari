@@ -445,26 +445,27 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   };
   // 1 段目の ことば（手筋ごと）。答えの マスは 言わない
   const lookText = (hh: Extract<Hint, { kind: 'move' }>): string => {
-    const rg = rangeText(hh);
+    const r0 = rangeText(hh);
+    const rg = r0.startsWith('だいだい') ? r0 : `${r0}（だいだいの わ）`;
     switch (hh.rule) {
       case R.COUNT:
-        return `${rg}（だいだいの わ）の にわの 数を 見てみよう`;
+        return `${rg}の にわの 数を 見てみよう`;
       case R.ADJ:
-        return `${rg}（だいだいの わ）の みずたまりの まわりを 見てみよう`;
+        return `${rg}の みずたまりの まわりを 見てみよう`;
       case R.CAP:
-        return `${rg}（だいだいの わ）の にわに 数ぶんの みずは 入りきるかな`;
+        return `${rg}の にわに 数ぶんの みずは 入りきるかな`;
       case R.DEAD:
-        return `${rg}（だいだいの わ）の かわいた 道の 出口を 見てみよう`;
+        return `${rg}の かわいた 道の 出口を 見てみよう`;
       case R.CONN:
-        return `${rg}（だいだいの わ）を みずに したら 道が とぎれないかな`;
+        return `${rg}を みずに したら 道が とぎれないかな`;
       case R.LINE:
-        return `${rg}（だいだいの わ）の まっすぐな 道は にわを いくつ つらぬくかな`;
+        return `${rg}の まっすぐな 道は にわを いくつ つらぬくかな`;
       case R.POS:
-        return `${rg}（だいだいの わ）の にわの みずの ならべかたを ぜんぶ しらべてみよう`;
+        return `${rg}の にわの みずの ならべかたを ぜんぶ しらべてみよう`;
       case R.TRY:
         return 'だいだいの わの マスを みずと かんがえて 進めると どうなるかな';
       case R.CASE:
-        return `${rg}（だいだいの わ）の 2 つの 場所の どちらが みずでも 同じに きまる マスは ないかな`;
+        return `${rg}の 2 つの 場所の どちらが みずでも 同じに きまる マスは ないかな`;
       default:
         return `${rg}を 見てみよう`;
     }

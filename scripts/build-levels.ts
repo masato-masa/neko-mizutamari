@@ -5,7 +5,7 @@
 // 手筋だけで 解ける 候補しか 作らないので、解は かならず ひとつ（solveAll と audit の 実装 B で 確かめる）。
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { RULE_BY_ID, WORLD_TEXT, puzOf, solveAll, type LevelDef } from '../src/logic.ts';
+import { RULE_BY_ID, WORLD_TEXT, hintFor, isSolved, levelAllow, puzOf, solveAll, type LevelDef } from '../src/logic.ts';
 import { hash2, mulberry32 } from '../src/rng.ts';
 import { PLAN } from './plan.ts';
 import { hardOf } from './hard.ts';
@@ -17,6 +17,13 @@ const T_W = 0.7; // ねらいの 成功率との ずれ
 const H_W = 1.2; // ねらいの 難しさ（面 0〜39 で 等比に ふえる）との ずれ（log）
 const GROW = 1.15; // 同じ ワールドの 中で、前の 面より これだけ 難しく したい（重み。条件では ない）
 const STEEP = 1.45; // これより 上がる 急な 山は 避ける（重み）
+const BIG_W = 10; // 3 マス以上の にわの 割合が ねらい（BIG_T）に 足りない 分の 重み（条件では ない）
+const BIG_T = 0.55;
+const bigOf = (d: LevelDef): number => {
+  const sz = new Array<number>(d.k.length).fill(0);
+  for (const r of d.rm) sz[r]!++;
+  return sz.filter((x) => x >= 3).length / sz.length;
+};
 
 interface Cand {
   def: LevelDef;
@@ -37,7 +44,8 @@ function pool(w: number, only = -1): Cand[][] {
     const seen = new Set<string>();
     let tries = 0;
     const t0 = Date.now();
-    while (cands.length < pl.K && tries < pl.tries) {
+    const K = pl.Kface?.[j] ?? pl.K;
+    while (cands.length < K && tries < pl.tries) {
       tries++;
       let a: ReturnType<typeof attempt> = null;
       try {
@@ -80,6 +88,7 @@ function combine(): void {
   const unary = (t: number, c: Cand): number => {
     const j = t % 5;
     let u = T_W * Math.abs(c.odds - oddsT(t)) + H_W * Math.abs(Math.log(Math.max(0.5, c.hard) / hardT(t)));
+    u += BIG_W * Math.max(0, BIG_T - bigOf(c.def));
     const nd = need0(t);
     if (j > 0 && nd !== undefined && !c.def.use.includes(nd)) u += 1.5;
     return u;
@@ -87,42 +96,84 @@ function combine(): void {
   const trans = (t: number, a: Cand, b: Cand): number => {
     let c = ODDS_W * Math.max(0, a.odds - b.odds);
     if (t % 5 > 0) {
-      c += 4 * Math.max(0, Math.log(a.hard / b.hard));
+      c += 12 * Math.max(0, Math.log(a.hard / b.hard));
       c += 8 * Math.max(0, Math.log(b.hard / a.hard) - Math.log(STEEP));
       c += 1.5 * Math.abs(Math.log(b.hard / (a.hard * GROW)));
     }
     return c;
   };
-  // 動的計画法: 40 面を 通して 費用が 最小の 並び（同じ 正解は 2 度 使わない）
-  const best: number[][] = [];
-  const from: number[][] = [];
-  for (let t = 0; t < 40; t++) {
-    best.push([]);
-    from.push([]);
-    lv[t]!.forEach((c, i) => {
-      if (t === 0) {
-        best[t]![i] = unary(t, c);
-        from[t]![i] = -1;
-        return;
-      }
-      let bv = 1e18;
-      let bi = -1;
-      lv[t - 1]!.forEach((a, k) => {
-        const v = best[t - 1]![k]! + trans(t, a, c);
-        if (v < bv) {
-          bv = v;
-          bi = k;
+  // 動的計画法: 40 面を 通して 費用が 最小の 並び（同じ 正解は 2 度 使わない）。bad に ある 候補は 使わない
+  const bad = new Set<Cand>();
+  const dp = (): Cand[] => {
+    const best: number[][] = [];
+    const from: number[][] = [];
+    for (let t = 0; t < 40; t++) {
+      best.push([]);
+      from.push([]);
+      lv[t]!.forEach((c, i) => {
+        if (bad.has(c)) {
+          best[t]![i] = 1e18;
+          from[t]![i] = -1;
+          return;
         }
+        if (t === 0) {
+          best[t]![i] = unary(t, c);
+          from[t]![i] = -1;
+          return;
+        }
+        let bv = 1e18;
+        let bi = -1;
+        lv[t - 1]!.forEach((a, k) => {
+          const v = best[t - 1]![k]! + trans(t, a, c);
+          if (v < bv) {
+            bv = v;
+            bi = k;
+          }
+        });
+        best[t]![i] = bv + unary(t, c);
+        from[t]![i] = bi;
       });
-      best[t]![i] = bv + unary(t, c);
-      from[t]![i] = bi;
+    }
+    let bi = best[39]!.indexOf(Math.min(...best[39]!));
+    const out: Cand[] = [];
+    for (let t = 39; t >= 0; t--) {
+      out[t] = lv[t]![bi]!;
+      bi = from[t]![bi]!;
+    }
+    return out;
+  };
+  // ヒントが 手筋で 進めなく なる 状態（正解の 一部を 置いた 途中）が ある 候補は 使わない（audit の 乱数に よらず 確かに 避ける）
+  const stuck = (c: Cand, t: number): boolean => {
+    const d = c.def;
+    const p = puzOf(d);
+    const allow = levelAllow(Math.floor(t / 5), t % 5);
+    const N = d.w * d.h;
+    const rnd = mulberry32(hash2(t + 1, 4242));
+    for (let r = 0; r < 200; r++) {
+      const val = new Int8Array(N);
+      for (let i = 0; i < N; i++) if (rnd() < 0.3) val[i] = d.sol[i] === '#' ? 2 : 1;
+      for (let g = 0; g < 400 && !isSolved(p, val); g++) {
+        const h = hintFor(p, val, d.sol, allow);
+        if (h.kind === 'done') break;
+        if (h.kind !== 'move' || h.rule < 0) return true;
+        for (const x of h.black) val[x] = 2;
+        for (const x of h.white) val[x] = 1;
+      }
+    }
+    return false;
+  };
+  let pick: Cand[] = dp();
+  for (let round = 0; round < 60; round++) {
+    let again = false;
+    pick.forEach((c, t) => {
+      if (stuck(c, t)) {
+        console.log(`${c.def.id} 手筋で 進めない 状態が ある → 別の 候補へ`);
+        bad.add(c);
+        again = true;
+      }
     });
-  }
-  let bi = best[39]!.indexOf(Math.min(...best[39]!));
-  const pick: Cand[] = [];
-  for (let t = 39; t >= 0; t--) {
-    pick[t] = lv[t]![bi]!;
-    bi = from[t]![bi]!;
+    if (!again) break;
+    pick = dp();
   }
   const seen = new Set<string>();
   for (const c of pick) {
@@ -133,7 +184,7 @@ function combine(): void {
   for (const c of pick) {
     const sols = solveAll(puzOf(c.def), 2);
     if (sols.length !== 1 || sols[0] !== c.def.sol) throw new Error(`${c.def.id} 解が ${sols.length} 個`);
-    console.log(`${c.def.id} ${c.def.w}x${c.def.h} にわ=${c.def.k.length} 数字=${c.def.k.filter((x) => x >= 0).length} 難=${c.hard.toFixed(1)} 成功率=${c.odds.toFixed(2)} ${c.def.use.map((r) => RULE_BY_ID[r]!.name).join(',')}`);
+    console.log(`${c.def.id} ${c.def.w}x${c.def.h} にわ=${c.def.k.length} 数字=${c.def.k.filter((x) => x >= 0).length} 難=${c.hard.toFixed(1)} 成功率=${c.odds.toFixed(2)} 3マス以上=${(bigOf(c.def) * 100).toFixed(0)}% ${c.def.use.map((r) => RULE_BY_ID[r]!.name).join(',')}`);
   }
   writeFileSync(here('../src/levels.json'), JSON.stringify(out));
   console.log('combined');

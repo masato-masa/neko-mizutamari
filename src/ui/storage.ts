@@ -4,8 +4,8 @@ import { ALL_LEVELS } from '../levels.ts';
 // 他のゲームと被らない接頭辞（mizutamari:）。クリア・★は面の番号（1-1〜8-5）に付く。
 // 途中のようす（KEY_SAVE）は マスの状態（マスごとに 1 文字: 0 まだ / 1 かわいた / 2 みず）と 使ったヒントの数。面を作り直したら v を上げて捨てる。
 const KEY = 'mizutamari:v1';
-const KEY_SAVE = 'mizutamari:save:v1';
-const KEY_SAVE_OLD: string[] = []; // 面を 作り直したら v を 上げて ここへ 古い キーを 足す（★・クリアは KEY のまま 引きつぐ）
+const KEY_SAVE = 'mizutamari:save:v2';
+const KEY_SAVE_OLD: string[] = ['mizutamari:save:v1']; // v1 → v2（2026-11-30: W1〜W4 の 面を 大きな にわで 作り直した）。 // 面を 作り直したら v を 上げて ここへ 古い キーを 足す（★・クリアは KEY のまま 引きつぐ）
 export const starsOf = (hints: number): 1 | 2 | 3 => (hints === 0 ? 3 : hints <= 2 ? 2 : 1);
 type Rec = { stars: 1 | 2 | 3 };
 /** 途中のようす。s = マスの状態、h = ここまでに 見たヒントの数 */
@@ -91,6 +91,7 @@ export class Progress {
     this.saves = {};
     kv.del(KEY);
     kv.del(KEY_SAVE);
+    KEY_SAVE_OLD.forEach((k) => kv.del(k));
   }
 
   /** 途中のようす（離れても残る。続きから再開できる） */

@@ -13,12 +13,13 @@ export interface Tune {
   CENTROID: boolean; // タップは 触っている あいだの 重心で えらぶ（false: 指を はなした 点）
   DEAD: number; // タップ位置が マスの ふちから この 割合（マス単位）より 近い ときは えらばない
   AVGLINE?: boolean; // ドラッグの 線（行・列）は 触りはじめから ドラッグが 始まるまでの 平均の 位置で えらぶ
+  RELINE?: boolean; // ドラッグの 線（行・列）は 指を はなすまで 触った 点ぜんぶの 平均で えらびなおす（変わったら 塗った ぶんを もとに もどして 塗りなおす）
   IMMEDIATE: boolean; // 触った 瞬間に 切りかえる（素朴）
 }
 export const TUNES: Record<string, Tune> = {
   naive: { DRAG_PX: 0, TAP_PX: 7, LOCK: false, CENTROID: false, DEAD: 0, IMMEDIATE: true },
   old: { DRAG_PX: 18, TAP_PX: 24, LOCK: true, CENTROID: true, DEAD: 0.06, IMMEDIATE: false },
-  new: { DRAG_PX: 34, TAP_PX: 32, LOCK: true, CENTROID: true, DEAD: 0.04, AVGLINE: true, IMMEDIATE: false },
+  new: { DRAG_PX: 34, TAP_PX: 32, LOCK: true, CENTROID: true, DEAD: 0.06, AVGLINE: true, RELINE: true, IMMEDIATE: false },
 };
 
 export interface Env {
@@ -66,6 +67,10 @@ export class Stroke {
   private axis: 'h' | 'v' = 'h';
   private fixed = 0; // 固定した 行（よこ）/ 列（たて）
   private last = -1; // 線の 上の 最後の 位置
+  private lo = 0; // RELINE: 線の 上で なぞった はんい
+  private hi = 0;
+  private orig = new Map<number, number>(); // RELINE: 塗る 前の 値
+  private painted = new Set<number>(); // RELINE: 今 塗って いる マス
   constructor(env: Env, x: number, y: number) {
     this.env = env;
     this.tune = env.tune ?? TUNES[MODE]!;
@@ -117,6 +122,16 @@ export class Stroke {
       return;
     }
     const k = this.along(x, y);
+    if (this.tune.RELINE) {
+      const dir = k >= this.last ? 1 : -1;
+      for (let c = this.last + dir; dir > 0 ? c <= k : c >= k; c += dir) {
+        this.lo = Math.min(this.lo, c);
+        this.hi = Math.max(this.hi, c);
+      }
+      this.last = k;
+      this.relayout();
+      return;
+    }
     if (this.last < 0) {
       this.last = k;
       this.visit(this.cellOn(k));
@@ -126,6 +141,33 @@ export class Stroke {
     for (let c = this.last + dir; dir > 0 ? c <= k : c >= k; c += dir) this.visit(this.cellOn(c));
     this.last = k;
   }
+  /** RELINE: 平均の 位置で 線を えらびなおし、塗る マスを 今の はんいに あわせる */
+  private relayout(): void {
+    const { t, w, h } = this.env;
+    const m = (this.axis === 'h' ? this.sy : this.sx) / this.cnt;
+    const n = this.axis === 'h' ? h : w;
+    if (Math.abs(m - (this.fixed + 0.5) * t) > 0.58 * t) this.fixed = Math.max(0, Math.min(n - 1, Math.floor(m / t)));
+    const want = new Set<number>();
+    for (let c = this.lo; c <= this.hi; c++) want.add(this.cellOn(c));
+    for (const i of [...this.painted])
+      if (!want.has(i)) {
+        this.painted.delete(i);
+        this.env.set(i, this.orig.get(i)!);
+      }
+    const first = this.cellOn(this.start);
+    for (const i of want) {
+      if (this.painted.has(i) || !this.env.editable(i)) continue;
+      const cur = this.env.get(i);
+      if (this.intent === null) this.intent = cur === this.env.brush ? 'erase' : 'paint';
+      if (this.intent === 'erase' ? cur === this.env.brush : cur === 0) {
+        this.orig.set(i, cur);
+        this.painted.add(i);
+        this.env.set(i, this.intent === 'erase' ? 0 : this.env.brush);
+      } else if (i === first) this.orig.set(i, cur);
+    }
+    this.changed = this.painted.size > 0;
+  }
+  private start = 0; // RELINE: はじめの マスの 線の 上の 位置
   private beginDrag(x: number, y: number): void {
     const { t, w, h } = this.env;
     this.dragging = true;
@@ -143,6 +185,14 @@ export class Stroke {
     // はじめの マスから 今の 位置まで
     const k0 = this.axis === 'h' ? sc % w : Math.floor(sc / w);
     this.last = k0;
+    if (this.tune.RELINE) {
+      this.start = this.lo = this.hi = k0;
+      // いちばん はじめの マスで ブラシ（塗る / 消す）を きめる
+      const c0 = this.cellOn(k0);
+      if (this.env.editable(c0)) this.intent = this.env.get(c0) === this.env.brush ? 'erase' : 'paint';
+      this.paintTo(x, y);
+      return;
+    }
     this.visit(this.cellOn(k0));
     this.paintTo(x, y);
   }
