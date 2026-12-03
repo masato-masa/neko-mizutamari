@@ -1,4 +1,5 @@
-/* プレイ画面。ヘッダー・丸ボタン・ツール行・シートは shared/chrome.css が持つ。 */
+/* プレイ画面。ヘッダー・丸ボタン・ツール行・シートは shared/chrome.css が持つ。
+   ここは盤（雨上がりの庭）・演出・クリアの見た目。レイアウトは操作で 1px も動かさない。 */
 
 .game-screen {
   position: relative;
@@ -34,14 +35,25 @@
   white-space: nowrap;
 }
 
-/* 盤。大きさは JS が決める（SVG の width / height）。操作で 1px も動かない。 */
+/* ---- 盤 ----（大きさは JS が決める。SVG の中で 枠まで 描くので 余白は 増えない） */
 .stage {
   flex: none;
   position: relative;
-  border-radius: 14px;
-  background: #e7d9b8;
-  box-shadow: 0 2px 10px rgb(120 90 50 / 0.22);
-  transition: box-shadow 0.4s;
+  border-radius: 16px;
+  background: linear-gradient(135deg, var(--frame-a), var(--frame-b));
+  box-shadow: 0 1px 2px rgb(40 50 30 / 0.2), 0 8px 20px rgb(60 80 40 / 0.18);
+  transition: box-shadow 0.5s;
+}
+.stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  background-image: var(--grain);
+  background-size: 96px 96px;
+  mix-blend-mode: multiply;
+  opacity: 0.55;
+  pointer-events: none;
 }
 .board {
   position: absolute;
@@ -50,33 +62,79 @@
   display: block;
   touch-action: none;
   cursor: pointer;
-  border-radius: 14px;
+  border-radius: 16px;
   overflow: hidden;
 }
 .stage:has(.board.solved) {
-  box-shadow: 0 0 0 3px #f3c55a, 0 4px 18px rgb(243 197 90 / 0.55);
+  box-shadow: 0 0 0 3px #f3c55a, 0 6px 26px rgb(243 197 90 / 0.6);
 }
-.pc {
-  will-change: transform;
-}
-.pc-in {
+
+/* ---- みずたまり・しるし ---- */
+.pc-in,
+.dry-in,
+.cat-in {
   transform-box: fill-box;
   transform-origin: 50% 55%;
 }
 .pc-in.pop {
-  animation: pop-in 0.34s cubic-bezier(0.34, 1.7, 0.5, 1) both;
+  animation: pop-in 0.55s var(--spring) both;
 }
 @keyframes pop-in {
   from {
-    transform: scale(0.72);
+    transform: scale(0.35);
+    opacity: 0.4;
   }
 }
-.pc-in.win {
-  animation: hop 0.6s var(--wd, 0.4s) cubic-bezier(0.34, 1.6, 0.5, 1) 2 both;
+.dry-in.pop {
+  animation: dry-in 0.4s var(--spring) both;
 }
-@keyframes hop {
-  30% {
-    transform: translateY(-9px) scale(1.1);
+@keyframes dry-in {
+  from {
+    transform: scale(0.3) rotate(-18deg);
+    opacity: 0;
+  }
+}
+/* 置いた ところから ひろがる 波紋 */
+.splash {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  animation: splash 0.7s cubic-bezier(0.2, 0.6, 0.3, 1) both;
+}
+.splash.s2 {
+  animation-delay: 0.12s;
+}
+@keyframes splash {
+  from {
+    transform: scale(0.4);
+    opacity: 0.95;
+  }
+  to {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+/* 波紋の 呼吸（水面が ゆれる） */
+.rp {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: breathe 3.6s ease-in-out infinite;
+}
+@keyframes breathe {
+  50% {
+    transform: scale(1.18);
+    opacity: 0.4;
+  }
+}
+/* ルールに あわない みず: 赤みが ゆっくり 脈うつ */
+.pc-in.bad {
+  animation: warn 1.3s ease-in-out infinite;
+}
+@keyframes warn {
+  50% {
+    transform: scale(1.07);
   }
 }
 .err-in {
@@ -87,6 +145,51 @@
     opacity: 0;
   }
 }
+.err-ring {
+  stroke-dasharray: 5 4;
+  animation: err-dash 1.4s linear infinite;
+}
+@keyframes err-dash {
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+
+/* にわの 数が そろった 猫: きらっと ひとはね */
+.cat-in.ping {
+  animation: cat-ping 0.7s var(--spring) both;
+}
+@keyframes cat-ping {
+  from {
+    transform: scale(0.72);
+  }
+}
+.cat-in.shake {
+  animation: cat-shake 0.36s ease-in-out both;
+}
+@keyframes cat-shake {
+  20% {
+    transform: translateX(-1.6px) rotate(-5deg);
+  }
+  50% {
+    transform: translateX(1.6px) rotate(4deg);
+  }
+  80% {
+    transform: translateX(-0.8px) rotate(-2deg);
+  }
+}
+
+/* 指の 下の マス（なぞると ついてくる） */
+.press {
+  fill: #fff;
+  fill-opacity: 0.5;
+  stroke: #fff;
+  stroke-opacity: 0.85;
+  stroke-width: 2;
+  filter: drop-shadow(0 0 3px rgb(255 255 255 / 0.9));
+}
+
+/* ヒント */
 .hint-ring {
   animation: ring 1s ease-in-out infinite;
 }
@@ -96,8 +199,6 @@
     stroke-opacity: 0.55;
   }
 }
-
-
 .tool.need {
   animation: pulse 0.9s ease-in-out infinite;
 }
@@ -108,6 +209,76 @@
   }
 }
 
+/* ---- クリアの 盤の 演出 ---- */
+/* 水面から ひろがる 波紋 */
+.win-ring {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.4;
+  animation: win-ring 1.5s var(--wd, 0.3s) cubic-bezier(0.2, 0.6, 0.3, 1) both;
+}
+@keyframes win-ring {
+  from {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.95;
+  }
+  to {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+.pc-in.win {
+  animation: hop 0.7s var(--wd, 0.4s) var(--spring) 1 both;
+}
+@keyframes hop {
+  30% {
+    transform: translateY(-7px) scale(1.12);
+  }
+}
+/* 猫が のこして いく 足あと */
+.trail-paw {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  opacity: 0.55;
+  animation: paw-in 0.5s var(--pd, 0.5s) var(--spring) both;
+}
+@keyframes paw-in {
+  from {
+    transform: scale(0.2) rotate(-20deg);
+    opacity: 0;
+  }
+}
+.stage:has(.board.solved) {
+  animation: board-pop 0.5s 1s var(--ease) both;
+}
+@keyframes board-pop {
+  40% {
+    transform: scale(1.03);
+  }
+}
+.board.solved .sheen {
+  animation: sheen 1.6s 0.2s ease-out both;
+}
+.sheen {
+  opacity: 0;
+}
+@keyframes sheen {
+  from {
+    transform: translateX(-60%);
+    opacity: 0.9;
+  }
+  to {
+    transform: translateX(160%);
+    opacity: 0;
+  }
+}
+
+/* きらきら と しずく（盤の 上） */
 .spark {
   position: absolute;
   z-index: 12;
@@ -116,7 +287,7 @@
   font-style: normal;
   pointer-events: none;
   text-shadow: 0 0 6px rgb(255 255 255 / 0.9);
-  animation: twinkle 1.2s ease-out both;
+  animation: twinkle 1.3s ease-out both;
 }
 @keyframes twinkle {
   from {
@@ -131,8 +302,34 @@
     opacity: 0;
   }
 }
+.drip {
+  position: absolute;
+  z-index: 12;
+  width: 8px;
+  height: 11px;
+  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  background: radial-gradient(circle at 35% 30%, #fff, var(--pw1) 40%, var(--pw2));
+  pointer-events: none;
+  animation: drip 1.1s var(--dd, 0.4s) cubic-bezier(0.25, 0.6, 0.5, 1) both;
+}
+@keyframes drip {
+  from {
+    transform: translate(0, 0) scale(0.4);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  45% {
+    transform: translate(calc(var(--dx, 0px) * 0.6), var(--dy, -40px)) scale(1);
+  }
+  to {
+    transform: translate(var(--dx, 0px), calc(var(--dy, -40px) * -0.3)) scale(0.9);
+    opacity: 0;
+  }
+}
 
-/* メッセージ。空でも高さを取って盤が動かないようにする */
+/* ---- メッセージ ----（空でも高さを取って盤が動かないようにする） */
 .msg {
   flex: none;
   width: 100%;
@@ -199,9 +396,149 @@
   }
 }
 
-/* クリア */
+/* ---- ふたつの ふで（みず / かわいた） ---- */
+.mode {
+  position: relative;
+  display: flex;
+  gap: 0;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+}
+.mode::before {
+  /* すべる つまみ。バネで 動く */
+  content: '';
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: var(--mw, 54px);
+  transform: translateX(var(--mx, 0px));
+  border-radius: 999px;
+  background: var(--accent);
+  transition: transform 0.45s var(--spring), width 0.3s var(--ease);
+  pointer-events: none;
+}
+.mode-btn {
+  position: relative;
+  z-index: 1;
+  min-width: 56px;
+  height: 40px;
+  padding: 0 11px 0 9px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: 700 14px/1 var(--font);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: color 0.2s var(--ease);
+}
+.mode-btn[aria-pressed='true'] {
+  color: var(--accent-ink);
+}
+.mode-ico {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.mode-btn:not([aria-pressed='true']) .mode-ico {
+  opacity: 0.7;
+}
+
+/* 2 行目の 進み具合 */
+.prog {
+  gap: 6px;
+  padding: 3px 12px 3px 8px;
+  align-items: center;
+}
+.prog .stat-num {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  color: var(--title);
+}
+.prog-ico {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  margin-right: 1px;
+}
+.wname {
+  display: none;
+  margin-left: 4px;
+  padding-left: 9px;
+  border-left: 2px solid var(--line);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.wname::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--wdot);
+}
+@media (max-width: 360px) {
+  .mode-ico {
+    display: none;
+  }
+  .mode-btn {
+    padding: 0 11px;
+  }
+}
+@media (min-width: 400px) {
+  .wname {
+    display: inline;
+  }
+}
+.prog.is-done .stat-num {
+  color: #c78a10;
+}
+
+/* ---- クリア ---- */
+.game-message:not([hidden]) {
+  animation: ov-in 0.3s ease-out both;
+}
+@keyframes ov-in {
+  from {
+    opacity: 0;
+  }
+}
+.game-message:not([hidden]) .message-card {
+  animation: card-in 0.6s var(--spring-soft) both;
+}
+@keyframes card-in {
+  from {
+    transform: translateY(26px) scale(0.9);
+    opacity: 0;
+  }
+}
 .message-card {
+  position: relative;
   text-align: center;
+  overflow: visible;
+  padding-top: 20px;
+}
+.msg-cat {
+  display: block;
+  width: 96px;
+  height: 96px;
+  margin: -66px auto -6px;
+  filter: drop-shadow(0 4px 6px rgb(60 40 20 / 0.18));
+  animation: cat-rise 0.7s 0.15s var(--spring) both;
+}
+@keyframes cat-rise {
+  from {
+    transform: translateY(34px) scale(0.8);
+    opacity: 0;
+  }
 }
 .message-title {
   margin: 0 0 6px;
@@ -211,15 +548,38 @@
 }
 .message-stars {
   margin: 2px 0;
-  font-size: 2rem;
-  letter-spacing: 6px;
-  animation: bounce 720ms 300ms cubic-bezier(0.34, 1.7, 0.5, 1) both;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  font-size: 2.3rem;
+  line-height: 1;
 }
-@keyframes bounce {
+.message-stars .star-svg {
+  animation: star-in 0.7s var(--sd, 0.4s) var(--spring) both;
+}
+.message-stars .star-svg.on {
+  filter: drop-shadow(0 0 5px rgb(255 205 70 / 0.7));
+}
+@keyframes star-in {
   from {
-    transform: scale(0.5) translateY(14px);
+    transform: scale(0) rotate(-40deg);
     opacity: 0;
   }
+}
+.message-trail {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 4px 0 0;
+  height: 24px;
+}
+.message-trail svg {
+  width: 20px;
+  height: 20px;
+  animation: paw-in 0.5s var(--pd, 0.8s) var(--spring) both;
+}
+.message-trail svg:nth-child(even) {
+  margin-top: 6px;
 }
 .message-sub {
   margin: 2px 0 12px;
@@ -234,31 +594,70 @@
   display: grid;
   gap: 8px;
 }
+
+/* シートの 出入り（閉じる 間は クリックを 吸わせない） */
+.overlay:not(.game-message) {
+  animation: ov-in 0.2s ease-out both;
+}
+.overlay:not(.game-message) .sheet {
+  animation: card-in 0.5s var(--spring-soft) both;
+}
+.overlay.closing {
+  pointer-events: none;
+  animation: ov-out 0.16s ease-in both !important;
+}
+.overlay.closing .sheet {
+  animation: sheet-out 0.16s ease-in both !important;
+}
+@keyframes ov-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes sheet-out {
+  to {
+    transform: translateY(10px) scale(0.96);
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .message-stars,
+  .message-card,
+  .msg-cat,
+  .message-stars .star-svg,
+  .message-trail svg,
+  .game-message,
+  .overlay,
+  .overlay .sheet,
   .pc-in,
+  .dry-in,
+  .cat-in,
+  .rp,
+  .splash,
+  .win-ring,
+  .trail-paw,
+  .sheen,
+  .stage,
+  .drip,
   .hint-ring,
   .err-in,
+  .err-ring,
   .tool.need,
   .spark {
     animation: none !important;
   }
-  .stage {
+  .stage,
+  .mode::before {
     transition: none;
   }
 }
 
-/* あそびかた */
+/* ---- あそびかた ---- */
 .demo {
   display: block;
   width: 112px;
   margin: 0 auto;
-}
-.demo-cap {
-  margin: 0 0 4px;
-  text-align: center;
-  font-size: 11px;
-  color: var(--muted);
+  filter: drop-shadow(0 3px 5px rgb(60 80 40 / 0.2));
 }
 .lg-grid {
   display: grid;
@@ -276,30 +675,13 @@
 .lg-pic {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
 }
 .lg-svg {
   width: 100%;
   height: 100%;
   overflow: visible;
-}
-.lg-clue {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border: 2px solid #b9a9d6;
-  border-radius: 7px;
-  font-size: 15px;
-  font-weight: 800;
-  color: var(--title);
-  background: #fff;
-}
-.lg-lt {
-  font-size: 20px;
-  font-weight: 800;
-  color: #6b55b8;
 }
 .lg-name {
   font-size: 12px;
@@ -312,67 +694,15 @@
   text-align: center;
   line-height: 1.2;
 }
-
-.pc-in {
-  transform-box: fill-box;
-  transform-origin: 50% 55%;
-}
-.ln {
-  transition: stroke 0.3s;
-}
-.pc-art {
-  overflow: visible;
-}
-
-/* ふね / みず の 切りかえ */
-.mode {
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 999px;
-  background: var(--surface);
-  box-shadow: var(--shadow-xs);
-}
-.mode-btn {
-  min-width: 54px;
-  height: 40px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--muted);
-  font: 700 14px/1 var(--font);
-  cursor: pointer;
-  transition: background 0.15s var(--ease), color 0.15s var(--ease);
-}
-.mode-btn[aria-pressed='true'] {
-  background: var(--accent);
-  color: var(--accent-ink);
-}
-
-/* できた島（2 行目） */
-.prog {
-  gap: 6px;
-  padding: 3px 12px;
-  align-items: baseline;
-}
-.prog .stat-num {
-  font-size: 15px;
-  font-variant-numeric: tabular-nums;
-  color: var(--title);
-}
-.prog .stat-num.over {
-  color: #d12f3a;
-}
-.stat-sep {
-  width: 10px;
-}
-
 @media (max-height: 640px) {
   .demo {
     width: 84px;
   }
   .lg-grid {
     gap: 4px 4px;
+  }
+  .lg-pic {
+    width: 28px;
+    height: 28px;
   }
 }

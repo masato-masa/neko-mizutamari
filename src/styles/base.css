@@ -1,13 +1,30 @@
-/* 共通のクロームは shared/ にある（出どころは shared-ui）。ここはこのゲームの色と外枠。 */
+/* 共通のクロームは shared/ にある（出どころは shared-ui）。ここはこのゲームの色と外枠。
+   世界観 = 雨上がりの庭。ワールドごとの色は art.ts の PALETTES が :root に書く（--g1 など）。下は W1 の既定値。 */
 @import './shared/tokens.css';
 @import './shared/chrome.css';
 
 :root {
   --hint: #ff9d2e;
   --star: #f3c55a;
-  --floor-a: #f7efd6;
-  --board-edge: #d4c6a4;
-  --floor-b: #efe5cc;
+  --g1: #f6f3d6;
+  --g2: #ecf1d2;
+  --g3: #f2efd0;
+  --joint: #d9dcb4;
+  --edge: #4d7a40;
+  --edge-hi: #8cbc6c;
+  --frame-a: #6d9c54;
+  --frame-b: #4a7a3e;
+  --tint: #edf4e0;
+  --paw: #9aa77a;
+  --pw1: #c4ecfb;
+  --pw2: #4b9fcf;
+  --refl: #e8f8ff;
+  --sky1: #dff3ff;
+  --sky2: #fdf7dc;
+  --wdot: #7fb35f;
+  /* バネ（stiffness 420 / damping 17 と 240 / 15 を linear() に写した） */
+  --spring: linear(0, 0.112, 0.371, 0.672, 0.937, 1.124, 1.22, 1.237, 1.198, 1.131, 1.06, 1.001, 0.962, 0.945, 0.945, 0.956, 0.973, 0.99, 1.003, 1.011, 1.014, 1.013, 1.009, 1.005, 1.002, 0.999, 0.997, 0.997, 1);
+  --spring-soft: linear(0, 0.104, 0.341, 0.614, 0.857, 1.035, 1.138, 1.175, 1.164, 1.126, 1.078, 1.033, 0.999, 0.979, 0.97, 0.97, 0.976, 0.985, 0.993, 0.999, 1.003, 1.005, 1.005, 1.004, 1.003, 1.002, 1, 1, 1);
 }
 
 html,
@@ -15,14 +32,37 @@ body {
   min-height: 100%;
   overscroll-behavior: none;
 }
+/* 雨上がりの 空の 色が うっすら（ワールドで かわる）。盤の 読みやすさの ため ごく うすく */
+html {
+  background: radial-gradient(130% 55% at 50% 0%, var(--sky1) 0%, rgb(255 255 255 / 0) 72%) fixed, var(--tint);
+}
+body {
+  background: transparent;
+}
 
 .app {
   max-width: 592px;
   margin: 0 auto;
 }
-.star {
-  color: #e4d9d2;
+.mz-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
 }
-.star.on {
-  color: var(--star);
+
+/* 星（SVG） */
+.star-svg {
+  width: 1em;
+  height: 1em;
+  display: inline-block;
+  vertical-align: -0.12em;
+  filter: drop-shadow(0 1px 0 rgb(180 120 20 / 0.18));
+}
+.star-svg:not(.on) {
+  filter: none;
+}
+
+.paw-f {
+  fill: var(--paw);
 }

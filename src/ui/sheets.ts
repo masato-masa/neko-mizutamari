@@ -1,6 +1,6 @@
 // 遊びかた・設定・開発者メニュー。素の DOM で、開くときに作って body に足し、閉じるときに外す。
 import { demoSvg, pieceSvg } from './art.ts';
-import { isOn, setOn } from './sfx.ts';
+import { isOn, setOn, sfx } from './sfx.ts';
 import type { Progress } from './storage.ts';
 
 function openSheet(body: string, wire?: (root: HTMLElement, close: () => void) => void): void {
@@ -8,9 +8,14 @@ function openSheet(body: string, wire?: (root: HTMLElement, close: () => void) =
   overlay.className = 'overlay';
   overlay.innerHTML = `<div class="sheet">${body}</div>`;
   document.body.appendChild(overlay);
+  let closing = false;
   const close = (): void => {
-    overlay.remove();
+    if (closing) return;
+    closing = true;
     document.removeEventListener('keydown', onKey);
+    // 閉じる 間は クリックを 吸わせない（pointer-events: none）
+    overlay.classList.add('closing');
+    window.setTimeout(() => overlay.remove(), 170);
   };
   const onKey = (ev: KeyboardEvent): void => {
     if (ev.key === 'Escape') close();
@@ -25,7 +30,7 @@ function openSheet(body: string, wire?: (root: HTMLElement, close: () => void) =
 
 export function openHelpSheet(line = false): void {
   const cell = (svg: string, name: string, how: string): string => `<div class="lg-cell"><span class="lg-pic">${svg}</span><span class="lg-name">${name}</span><span class="lg-how">${how}</span></div>`;
-  const items = [cell(pieceSvg('clue'), '数字', 'にわの みずの 数'), cell(pieceSvg('puddle'), 'みず', 'みずたまり'), cell(pieceSvg('paw'), 'かわいた', 'しるし')];
+  const items = [cell(pieceSvg('clue'), '数字', 'にわの みずの 数'), cell(pieceSvg('puddle'), 'みず', 'みずたまり'), cell(pieceSvg('paw'), 'かわいた', '足あとの しるし')];
   openSheet(
     `<h2 class="sheet-title">遊びかた</h2>
      <ul class="help-list">
@@ -54,6 +59,7 @@ export function openSettingsSheet(): void {
       t.addEventListener('click', () => {
         const next = !isOn();
         setOn(next);
+        if (next) sfx.tap();
         t.setAttribute('aria-checked', String(next));
       });
     },

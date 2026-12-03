@@ -73,47 +73,125 @@ const buzz = (ms: number | number[]): void => {
   }
 };
 
+let noiseBuf: AudioBuffer | null = null;
+/** 水しぶき・足音用の ノイズ 1 秒ぶん（使いまわす） */
+function noise(c: AudioContext): AudioBuffer {
+  if (!noiseBuf) {
+    noiseBuf = c.createBuffer(1, c.sampleRate, c.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  return noiseBuf;
+}
+/** フィルターを かけた ノイズの 一撃（しぶき・ぽふっ） */
+function puff(dur: number, vol: number, at: number, type: BiquadFilterType, f0: number, f1: number, q = 1): void {
+  const c = audio();
+  if (!c || !master) return;
+  const t0 = c.currentTime + at;
+  const src = c.createBufferSource();
+  src.buffer = noise(c);
+  const f = c.createBiquadFilter();
+  f.type = type;
+  f.Q.value = q;
+  f.frequency.setValueAtTime(f0, t0);
+  f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t0 + dur);
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(f).connect(g).connect(master);
+  src.start(t0, Math.random() * 0.5);
+  src.stop(t0 + dur + 0.03);
+}
+/** 水の しずく音: 泡が のぼる ような 「ぽちゃん」（周波数が 上へ すべる 正弦波）+ 着水の しぶき */
+function drop(f: number, vol: number, at = 0): void {
+  tone(f, 0.16, 'sine', vol, at, f * 2.1, 3600);
+  tone(f * 0.5, 0.1, 'sine', vol * 0.35, at, f * 0.9, 1800);
+  puff(0.05, vol * 0.5, at, 'bandpass', f * 5, f * 3, 2);
+}
+/** 猫の 「にゃ」: のこぎり波を 母音の 山（バンドパス）で なぞる */
+function nya(at: number, vol = 0.05, base = 560): void {
+  const c = audio();
+  if (!c || !master) return;
+  const t0 = c.currentTime + at;
+  const o = c.createOscillator();
+  o.type = 'sawtooth';
+  o.frequency.setValueAtTime(base * 0.9, t0);
+  o.frequency.linearRampToValueAtTime(base * 1.35, t0 + 0.12);
+  o.frequency.linearRampToValueAtTime(base * 0.85, t0 + 0.4);
+  const f = c.createBiquadFilter();
+  f.type = 'bandpass';
+  f.Q.value = 5;
+  f.frequency.setValueAtTime(900, t0);
+  f.frequency.linearRampToValueAtTime(2200, t0 + 0.14);
+  f.frequency.linearRampToValueAtTime(1000, t0 + 0.4);
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.04);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.42);
+  o.connect(f).connect(g).connect(master);
+  o.start(t0);
+  o.stop(t0 + 0.45);
+}
+
+const PENTA = [0, 2, 4, 7, 9];
 export const sfx = {
   /** みずたまりを おいた（ぽちゃん。ふやすほど 音が 高く） */
   puddle(k = 0): void {
     if (!gate('puddle', 25)) return;
-    const f = 330 * Math.pow(2, (k % 8) / 12);
-    tone(f * 1.6, 0.11, 'sine', 0.08, 0, f * 0.7, 2400);
-    tone(f * 2.4, 0.06, 'sine', 0.04, 0.03, f, 3000);
+    const f = 300 * Math.pow(2, (PENTA[k % 5]! + 12 * Math.floor((k % 10) / 5)) / 12);
+    drop(f, 0.09);
+    drop(f * 1.5, 0.03, 0.09);
     buzz(6);
   },
-  /** 消した */
+  /** 消した（ちいさな 逆の しずく） */
   erase(): void {
     if (!gate('erase', 30)) return;
-    tone(420, 0.07, 'sine', 0.045, 0, 300, 2400);
+    tone(620, 0.09, 'sine', 0.05, 0, 330, 2400);
+    puff(0.05, 0.02, 0, 'bandpass', 1800, 900, 2);
   },
-  /** かわいたの しるし（ぽん） */
+  /** かわいたの しるし（肉球の ぽふっ） */
   dry(): void {
     if (!gate('dry', 30)) return;
-    tone(520, 0.06, 'triangle', 0.045, 0, 440, 2200);
+    puff(0.07, 0.07, 0, 'lowpass', 1400, 300, 0.7);
+    tone(190, 0.07, 'sine', 0.06, 0, 120, 700);
   },
-  /** ルール違反が ふえた */
+  /** ルール違反が ふえた（やわらかい 低い 音。きつくない） */
   wrong(): void {
     if (!gate('wrong', 250)) return;
-    tone(170, 0.1, 'square', 0.025, 0, 120, 700);
+    tone(220, 0.12, 'triangle', 0.05, 0, 170, 900);
+    tone(165, 0.16, 'triangle', 0.05, 0.1, 130, 800);
     buzz(14);
   },
   back(): void {
     if (!gate('back', 30)) return;
-    tone(330, 0.07, 'sine', 0.045, 0, 220, 2400);
+    tone(520, 0.08, 'sine', 0.045, 0, 300, 2000);
+  },
+  /** にわの 数が そろった（きらっ） */
+  room(): void {
+    if (!gate('room', 120)) return;
+    tone(1046.5, 0.18, 'sine', 0.05, 0, 0, 4200);
+    tone(1568, 0.26, 'sine', 0.04, 0.07, 0, 4200);
+    buzz(8);
   },
   hint(): void {
     tone(880, 0.12, 'sine', 0.08, 0, 0, 3000);
     tone(1318.5, 0.2, 'sine', 0.07, 0.1, 0, 3000);
     buzz(10);
   },
-  /** できあがり */
+  /** ボタン・カードを おした（ちいさな ぽ） */
+  tap(): void {
+    if (!gate('tap', 40)) return;
+    tone(440, 0.05, 'sine', 0.035, 0, 520, 2400);
+  },
+  /** できあがり（しずくの アルペジオ + 猫の にゃ） */
   clear(): void {
-    [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => {
-      const f = 523.25 * Math.pow(2, s / 12);
-      tone(f, 0.5, 'triangle', 0.075, 0.05 + i * 0.09, 0, 3400);
-      tone(f * 2, 0.3, 'sine', 0.025, 0.07 + i * 0.09);
+    [0, 2, 4, 7, 9, 12, 16].forEach((s, i) => {
+      const f = 392 * Math.pow(2, s / 12);
+      drop(f, 0.06, 0.04 + i * 0.1);
     });
+    [12, 16, 19, 24].forEach((s, i) => tone(523.25 * Math.pow(2, s / 12), 0.7, 'triangle', 0.05, 0.8 + i * 0.07, 0, 3400));
+    nya(1.0, 0.05, 600);
     buzz([30, 40, 60]);
   },
 };

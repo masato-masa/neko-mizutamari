@@ -1,4 +1,4 @@
-/* ホームとステージ選択 */
+/* ホームとステージ選択（雨上がりの庭） */
 .home-screen {
   text-align: center;
 }
@@ -13,29 +13,219 @@
   font-size: 0.95rem;
 }
 .home-hero {
-  margin: 0 auto 14px;
-  width: min(64vw, 250px);
-  aspect-ratio: 1;
+  margin: 0 auto 12px;
+  width: min(72vw, 270px);
+  aspect-ratio: 300 / 264;
   display: grid;
   place-items: center;
-  filter: drop-shadow(0 4px 10px rgb(75 68 112 / 0.22));
+  filter: drop-shadow(0 6px 12px rgb(70 90 50 / 0.22));
+  animation: hero-in 0.8s var(--spring-soft) both;
+}
+@keyframes hero-in {
+  from {
+    transform: translateY(14px) scale(0.94);
+    opacity: 0;
+  }
+}
+.hero {
+  width: 100%;
+  height: 100%;
 }
 .hero-svg {
+  display: block;
   width: 100%;
   height: 100%;
   overflow: visible;
 }
-@media (max-height: 600px) {
+.home-buttons {
+  animation: hero-in 0.7s 0.12s var(--spring-soft) both;
+}
+/* 水面の 波紋・しずく・猫 */
+.hero-rip {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: hero-rip 3.4s ease-out infinite;
+  opacity: 0;
+}
+.hero-rip.r2 {
+  animation-delay: 1.1s;
+}
+.hero-rip.r3 {
+  animation-delay: 2.2s;
+}
+@keyframes hero-rip {
+  from {
+    transform: scale(0.3);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(3.2);
+    opacity: 0;
+  }
+}
+.hero-drop {
+  animation: hero-drop 3.4s ease-in infinite;
+  opacity: 0;
+}
+.hero-drop.d2 {
+  animation-delay: 1.7s;
+}
+@keyframes hero-drop {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  34% {
+    transform: translateY(150px);
+    opacity: 1;
+  }
+  38%,
+  100% {
+    transform: translateY(160px);
+    opacity: 0;
+  }
+}
+.hero-cat .cat-tail {
+  transform-origin: 86px 104px;
+  animation: tail 2.8s ease-in-out infinite;
+}
+@keyframes tail {
+  50% {
+    transform: rotate(-14deg);
+  }
+}
+.hero-cat .cat-eyes {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: blink 4.6s infinite;
+}
+@keyframes blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+.hero-paw {
+  opacity: 0;
+  animation: hero-paw 0.5s calc(0.5s + var(--pd, 0s)) ease-out both;
+}
+@keyframes hero-paw {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.8;
+  }
+}
+@media (max-height: 640px) {
   .home-hero {
-    width: min(44vw, 150px);
+    width: min(40vw, 132px);
     margin-bottom: 6px;
   }
   .home-sub {
     margin-bottom: 8px;
   }
+  .home-title {
+    font-size: 1.6rem;
+    margin-top: 0;
+  }
+}
+@media (max-height: 600px) {
+  .home-btn {
+    padding-top: 11px;
+    padding-bottom: 11px;
+  }
+  .home-buttons {
+    gap: 8px;
+  }
+}
+
+/* ワールドの 札 */
+.wtiles {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 16px;
+}
+.wtile {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+  color: var(--title);
+  cursor: pointer;
+  transition: transform 0.2s var(--spring);
+}
+.wtile::after {
+  content: '';
+  position: absolute;
+  inset: -6px -2px;
+}
+.wtile svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.wtile .wn {
+  position: relative;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 32px;
+}
+.wtile:active:not(.locked) {
+  transform: scale(0.88);
+}
+.wtile.locked {
+  opacity: 0.45;
+  cursor: default;
+}
+.wtile.full {
+  background: color-mix(in srgb, var(--wc) 22%, #fff);
+}
+.home-progress {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  margin: 12px 0 0;
+}
+.home-progress b {
+  color: var(--title);
+  font-variant-numeric: tabular-nums;
+}
+.hp-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+@media (max-height: 600px) {
+  .wtiles {
+    margin-top: 10px;
+  }
+  .home-progress {
+    margin-top: 6px;
+  }
 }
 
 /* ステージ選択: 1 ワールド 5 面を 1 行に */
+.worlds {
+  padding-bottom: 12px;
+}
+.world {
+  animation: hero-in 0.6s var(--spring-soft) both;
+}
 .level-grid {
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
@@ -45,47 +235,112 @@
   min-height: 0; /* 共通の 64px が 5 列だと 320px 幅で となりに かさなる */
   padding: 0;
   gap: 2px;
+  border-color: color-mix(in srgb, var(--wdot) 30%, #fff);
+  transition: transform 0.35s var(--spring), box-shadow 0.2s;
+}
+.level-card.cleared {
+  background: color-mix(in srgb, var(--wdot) 14%, #fff);
+  border-color: var(--wdot);
+}
+.level-card.perfect {
+  border-color: var(--star);
+  background: color-mix(in srgb, var(--star) 14%, #fff);
+}
+.level-card.current {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+  animation: cur-pulse 1.8s ease-in-out infinite;
+}
+@keyframes cur-pulse {
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 12%, transparent);
+  }
+}
+.level-card:active:not(.locked) {
+  transform: scale(0.92);
+  box-shadow: none;
 }
 .level-num {
   font-size: 1.25rem;
 }
-.level-stars {
-  font-size: 0.7rem;
-  letter-spacing: 0;
+.level-num.lk {
+  display: grid;
 }
-.level-stars .star {
-  font-size: 0.7rem;
+.lock-ico {
+  width: 18px;
+  height: 18px;
+  opacity: 0.55;
+}
+.level-stars {
+  display: flex;
+  gap: 1px;
+  font-size: 0.72rem;
 }
 .world-head {
   gap: 8px;
+  border-bottom: 3px solid color-mix(in srgb, var(--wdot) 55%, #fff);
 }
 .world-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   white-space: nowrap;
+  min-width: 0;
+  font-weight: 700;
 }
-
-
-/* ホームの絵（窓の 外の ねこタワー。ゆらゆら） */
-.hero {
-  width: 100%;
-  height: 100%;
+.wchip {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--wdot);
+  color: #fff;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 800;
+  flex: none;
 }
-.hero-svg {
-  display: block;
-  width: 100%;
-  height: 100%;
+.wtext {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.hero-tw {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation: tw-bob 3.2s ease-in-out infinite;
+.world-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-weight: 700;
 }
-@keyframes tw-bob {
-  50% {
-    transform: translateY(-4px);
+.wpal {
+  display: none;
+}
+@media (min-width: 440px) {
+  .wpal {
+    display: inline;
   }
 }
+.world-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: #c78a10;
+}
 @media (prefers-reduced-motion: reduce) {
-  .hero-tw {
+  .home-hero,
+  .home-buttons,
+  .world,
+  .hero-rip,
+  .hero-drop,
+  .hero-paw,
+  .hero-cat .cat-tail,
+  .hero-cat .cat-eyes,
+  .level-card.current {
     animation: none !important;
+  }
+  .hero-paw {
+    opacity: 0.8;
   }
 }
