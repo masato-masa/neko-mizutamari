@@ -1,6 +1,6 @@
 import { getLevel, nextLevelId, worldIndexOf } from '../../levels.ts';
 import { R, doneRooms, errorsOf, hintFor, isSolved, levelAllow, puzOf, roomProgress, tipFor, type Errs, type Hint } from '../../logic.ts';
-import { applyPalette, catArt, palOf, pawCell, puddleCell, roomCat, starSvg } from '../art.ts';
+import { applyPalette, artImg, artUrl, clearHtml, faceOf, palOf, pawCell, puddleCell, roomCat, starSvg } from '../art.ts';
 import { iconBack, iconGear, iconHelp, iconHint, iconReset, iconUndo } from '../icons.ts';
 import { openHelpSheet, openSettingsSheet } from '../sheets.ts';
 import { sfx } from '../sfx.ts';
@@ -86,7 +86,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
       <footer class="footer tools">
         <div class="mode" role="group" aria-label="おく もの">
           <button class="mode-btn" type="button" data-brush="2" aria-pressed="true"><svg class="mode-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c3.4 4.2 6 7 6 10.2a6 6 0 0 1-12 0c0-3.2 2.6-6 6-10.2z" fill="currentColor"/><path d="M9.2 14a3 3 0 0 0 2.2 2.8" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.6" stroke-linecap="round"/></svg>みず</button>
-          <button class="mode-btn" type="button" data-brush="1" aria-pressed="false"><svg class="mode-ico" viewBox="0 0 40 40" aria-hidden="true">${pawCell(40, 'currentColor')}</svg>かわいた</button>
+          <button class="mode-btn" type="button" data-brush="1" aria-pressed="false">${artImg('paw1', 'mode-ico')}かわいた</button>
         </div>
         <button class="tool undo-btn" type="button" aria-label="ひとつもどす" disabled>${iconUndo()}</button>
         <button class="tool retry-btn" type="button" aria-label="やりなおし">${iconReset()}</button>
@@ -94,10 +94,10 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
       </footer>
       <div class="overlay game-message" hidden>
         <div class="sheet message-card">
-          <svg class="msg-cat" viewBox="0 0 120 120" aria-hidden="true">${catArt()}</svg>
+          ${clearHtml()}
           <p class="message-title">ぜんぶ できあがった！</p>
           <p class="message-stars"></p>
-          <p class="message-trail" aria-hidden="true">${[0, 1, 2, 3, 4].map((i) => `<svg viewBox="0 0 40 40" style="--pd:${0.9 + i * 0.12}s">${pawCell(40, undefined, false, i + 3)}</svg>`).join('')}</p>
+          <p class="message-trail" aria-hidden="true">${[0, 1, 2, 3, 4].map((i) => artImg(i % 2 ? 'paw2' : 'paw1', '', `--pd:${0.9 + i * 0.12}s`)).join('')}</p>
           <p class="message-sub"></p>
           <div class="message-buttons">
             <button class="sheet-btn next-btn" type="button">つぎへ</button>
@@ -183,7 +183,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
       const inner = mk('g', { class: `dry-in${freshD.has(i) ? ' pop' : ''}` }, e);
       let html = '';
       if (bad) html += `<rect x="1.5" y="1.5" width="${t - 3}" height="${t - 3}" rx="${rad()}" fill="#e5484d" fill-opacity="0.14" stroke="#d12f3a" stroke-width="2" />`;
-      inner.innerHTML = html + pawCell(t, undefined, bad, i);
+      inner.innerHTML = html + pawCell(t, i);
     }
     freshD.clear();
   };
@@ -196,7 +196,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     for (let i = 0; i < P.N; i++) {
       if (st[i] !== 2) continue;
       // 猫（数字）の いる マスでは すこし 小さく ずらして、数字に かぶらない ように
-      const shift = hasClue(i) ? ` translate(${f1(t * 0.14)} ${f1(t * 0.16)}) scale(0.8)` : '';
+      const shift = hasClue(i) ? ` translate(${f1(t * 0.2)} ${f1(t * 0.22)}) scale(0.74)` : '';
       const grp = mk('g', { transform: `translate(${ox(i)} ${oy(i)})${shift}`, 'data-role': 'puddle', 'data-cell': i }, gPud);
       const bad = errs.cells.has(i);
       const fresh = freshP.has(i);
@@ -254,13 +254,13 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     for (const i of hh.white) {
       ring(i, 'hint-white', false, false);
       const e = mk('g', { transform: `translate(${ox(i)} ${oy(i)})`, class: 'hint-ring', opacity: 0.95 }, gHint);
-      e.innerHTML = pawCell(t, HINT);
+      e.innerHTML = pawCell(t, i, 1);
     }
   };
   const drawProg = (): void => {
     const pr = roomProgress(P, st);
     progEl.classList.toggle('is-done', pr.done === pr.all);
-    progEl.innerHTML = `<svg class="prog-ico" viewBox="2 0 62 70" aria-hidden="true">${roomCat(100, '', 1, pr.done === pr.all ? 'done' : 'normal').replace(/<text[\s\S]*<\/text>/, '')}</svg><span class="stat-label">そろった にわ</span><b class="stat-num">${pr.done}</b><span class="stat-label">/ ${pr.all}</span><span class="wname">${pal.name}</span>`;
+    progEl.innerHTML = `<img class="prog-ico${pr.done === pr.all ? ' done' : ''}" src="${artUrl(faceOf(1))}" alt="" draggable="false" /><span class="stat-label">そろった にわ</span><b class="stat-num">${pr.done}</b><span class="stat-label">/ ${pr.all}</span><span class="wname">${pal.name}</span>`;
   };
   const layout = (): void => {
     const aw = wrap.clientWidth - 2 - PAD * 2;
@@ -329,7 +329,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
       const cx = x0 + dx * u + (-dy / len) * side * t * 0.2;
       const cy = y0 + dy * u + (dx / len) * side * t * 0.2;
       const g = mk('g', { transform: `translate(${f1(cx - t * 0.5 * 0.6)} ${f1(cy - t * 0.5 * 0.6)}) scale(0.6)`, class: 'trail' }, gWin);
-      g.innerHTML = `<g class="trail-paw" style="--pd:${(0.5 + k * 0.1).toFixed(2)}s;color:var(--edge)"><g transform="rotate(${f1(ang)} ${t / 2} ${t / 2})">${pawCell(t, 'currentColor', false, k)}</g></g>`;
+      g.innerHTML = `<g class="trail-paw" style="--pd:${(0.5 + k * 0.1).toFixed(2)}s"><g transform="rotate(${f1(ang)} ${t / 2} ${t / 2})">${pawCell(t, k, 1)}</g></g>`;
     }
   };
   const win = (): void => {

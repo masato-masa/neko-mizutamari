@@ -4,7 +4,7 @@
 
 - 公開: https://masato-masa.github.io/neko-mizutamari/
 - 全 40 面（8 ワールド × 5 面）。盤は 5×5〜10×10。唯一解（2 つの独立実装で確認）。
-- 絵はすべてコード製の SVG（画像ファイルなし）。効果音は WebAudio 合成（`?mute` で無音）。
+- 絵は ChatGPT 製の画像（`assets-src/` → `npm run art` で `public/art/` の WebP 15 枚）。盤の線・色は CSS/SVG。効果音は WebAudio 合成（`?mute` で無音）。
 
 ## ルール
 

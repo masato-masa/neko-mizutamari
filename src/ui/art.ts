@@ -1,7 +1,6 @@
-// 絵はすべてコード製の SVG（画像ファイルは持たない）。世界観 = 雨上がりの庭。
-// にわ = 石畳や草の地面を 生け垣・石垣で 区切った 部屋、みず = 光を うつす 水たまり、
-// かわいた = 猫の 足あと、数字 = 猫の 顔。色は ワールドごとに PALETTES で 差し替える（CSS 変数）。
-// グラデーションの 定義は 画面に 1 つだけ 置く（defsHtml）。
+// 絵は ChatGPT で 生成した 画像（assets-src/ の シート → scripts/slice-art.mjs で public/art/ に 切り出し）。
+// 世界観 = 雨上がりの庭。にわ = 石畳や草の地面を 生け垣・石垣で 区切った 部屋、みず = 水たまりの 画像、
+// かわいた = 肉球の スタンプ、数字 = 猫の 顔の 画像。地面・生け垣などの 色は ワールドごとに PALETTES で 差し替える（CSS 変数）。
 
 export const INK = '#3b2a3c';
 
@@ -64,107 +63,70 @@ export function applyPalette(wi: number | null): void {
   set('--wdot', p.dot);
 }
 
-const wrap = (w: number, h: number, body: string, cls = ''): string => `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true" class="${cls}">${body}</svg>`;
+
 const f2 = (n: number): string => (Math.round(n * 100) / 100).toString();
-/** マスの 番号から 決まる ゆらぎ（-1〜1）。同じ マスは いつも 同じ 形 */
+const wrap = (w: number, h: number, body: string, cls = ''): string => `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true" class="${cls}">${body}</svg>`;
+/** マスの 番号から 決まる ゆらぎ（-1〜1）。同じ マスは いつも 同じ 向き */
 const jit = (i: number, k: number): number => {
   const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
   return (x - Math.floor(x)) * 2 - 1;
 };
 
-// ---------------------------------------------------------------- 共通の 定義（画面に 1 つ）
-const CAT_STOPS: [string, string][] = [
-  ['#fffaf0', '#f1dfc2'], // しろ
-  ['#f9cf92', '#e8a45e'], // ちゃ
-  ['#eeeaf6', '#c9c1de'], // はい
-  ['#dcc3a2', '#b9976f'], // もか
-];
+// ---------------------------------------------------------------- 画像（public/art/、scripts/slice-art.mjs が 作る）
+export type ArtName = 'cat-umbrella' | 'cat-splash' | 'puddle' | 'umbrella' | 'boots' | 'leaf1' | 'leaf2' | 'paw1' | 'paw2' | `face-${'tabby' | 'cream' | 'orange' | 'blue' | 'brown' | 'tuxedo'}`;
+export const artUrl = (n: ArtName): string => `${import.meta.env.BASE_URL}art/${n}.webp`;
+/** 数字の 猫（毛色 6 種）。ステージの にわの 番号で 毛色が かわる */
+const FACES: ArtName[] = ['face-tabby', 'face-cream', 'face-orange', 'face-blue', 'face-brown', 'face-tuxedo'];
+export const faceOf = (variant: number): ArtName => FACES[((variant % 6) + 6) % 6]!;
+/** 画像の 縦横比（public/art の 実寸） */
+const PUDDLE_AR = 173 / 360;
+
+// ---------------------------------------------------------------- 共通の 定義（画面に 1 つ。枠・空・星の 色だけ）
 export function defsInner(): string {
-  const cats = CAT_STOPS.map(([a, b], i) => `<linearGradient id="mz-cat${i}" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`).join('');
   return (
-    `<radialGradient id="mz-pud" cx="0.38" cy="0.3" r="0.85"><stop offset="0" style="stop-color:var(--pw1,#c4ecfb)"/><stop offset="0.55" style="stop-color:var(--pw2,#4b9fcf)"/><stop offset="1" style="stop-color:var(--pw2,#4b9fcf)"/></radialGradient>` +
-    `<linearGradient id="mz-pud-d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d3f78" stop-opacity="0"/><stop offset="1" stop-color="#0d3f78" stop-opacity="0.34"/></linearGradient>` +
-    `<radialGradient id="mz-bad" cx="0.38" cy="0.3" r="0.85"><stop offset="0" stop-color="#ffe0d6"/><stop offset="1" stop-color="#e98a74"/></radialGradient>` +
-    `<linearGradient id="mz-sheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>` +
-    cats +
-    `<linearGradient id="mz-gold" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset="1" stop-color="#f3bd3c"/></linearGradient>` +
-    `<linearGradient id="mz-red" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#ffe3dc"/><stop offset="1" stop-color="#f19a88"/></linearGradient>` +
     `<linearGradient id="mz-star" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#ffe98a"/><stop offset="1" stop-color="#f2b02a"/></linearGradient>` +
     `<linearGradient id="mz-frame" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--frame-a,#6d9c54)"/><stop offset="1" style="stop-color:var(--frame-b,#4a7a3e)"/></linearGradient>` +
-    `<linearGradient id="mz-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky1,#dff3ff)"/><stop offset="1" style="stop-color:var(--sky2,#fdf7dc)"/></linearGradient>` +
-    `<linearGradient id="mz-vig" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.35"/><stop offset="0.5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#3a2a10" stop-opacity="0.1"/></linearGradient>` +
-    `<filter id="mz-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0.35  0 0 0 0 0.28  0 0 0 0 0.18  0 0 0 0.55 -0.12"/></filter>` +
-    `<filter id="mz-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.4"/></filter>`
+    `<linearGradient id="mz-vig" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.35"/><stop offset="0.5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#3a2a10" stop-opacity="0.1"/></linearGradient>`
   );
 }
 export const defsHtml = (): string => `<svg class="mz-defs" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><defs>${defsInner()}</defs></svg>`;
 
-// ---------------------------------------------------------------- 部品
-/** みずたまり 1 マス（0,0 〜 t,t）。bad = ルールに あわない（赤み）。seed = マスの 番号（形に ゆらぎ） */
+// ---------------------------------------------------------------- 部品（盤の 1 マス 0,0 〜 t,t に 画像を 置く）
+const img = (n: ArtName, x: number, y: number, w: number, h: number, extra = ''): string => `<image href="${artUrl(n)}" x="${f2(x)}" y="${f2(y)}" width="${f2(w)}" height="${f2(h)}" preserveAspectRatio="none" ${extra}/>`;
+
+/** みずたまり 1 マス。bad = ルールに あわない（赤み）。seed = マスの 番号（向きに ゆらぎ） */
 export function puddleCell(t: number, bad = false, seed = 0): string {
-  const cx = t / 2;
-  const cy = t * 0.53;
-  const rx = t * (0.395 + jit(seed, 1) * 0.02);
-  const ry = t * (0.325 + jit(seed, 2) * 0.02);
-  const rot = jit(seed, 3) * 7;
-  const lobe = jit(seed, 4) * 0.12;
-  // ゆるい 丸みの ある 水の かたち（左右が ほんの すこし ふくらむ）
-  const d = `M${f2(cx - rx)} ${f2(cy)} C${f2(cx - rx)} ${f2(cy - ry * (1.1 + lobe))} ${f2(cx - rx * 0.4)} ${f2(cy - ry * 1.04)} ${f2(cx)} ${f2(cy - ry)} C${f2(cx + rx * 0.55)} ${f2(cy - ry * 1.06)} ${f2(cx + rx)} ${f2(cy - ry * 0.66)} ${f2(cx + rx)} ${f2(cy)} C${f2(cx + rx)} ${f2(cy + ry * (1.02 - lobe))} ${f2(cx + rx * 0.34)} ${f2(cy + ry)} ${f2(cx)} ${f2(cy + ry)} C${f2(cx - rx * 0.6)} ${f2(cy + ry * 1.08)} ${f2(cx - rx)} ${f2(cy + ry * 0.8)} ${f2(cx - rx)} ${f2(cy)} Z`;
-  const sc = (s: number): string => `translate(${f2(cx)} ${f2(cy)}) scale(${s}) translate(${f2(-cx)} ${f2(-cy)})`;
-  const edge = bad ? '#cf5a43' : 'rgba(24,88,150,0.78)';
-  const sw = Math.max(1, t * 0.045);
-  const lw = Math.max(0.8, t * 0.03);
-  let o = `<g transform="rotate(${f2(rot)} ${f2(cx)} ${f2(cy)})">`;
-  // ぬれた ふち（水が しみた 地面）
-  o += `<path d="${d}" transform="${sc(1.17)}" fill="${bad ? '#d26c55' : '#3b6f93'}" fill-opacity="0.2" />`;
-  o += `<path d="${d}" fill="url(#${bad ? 'mz-bad' : 'mz-pud'})" stroke="${edge}" stroke-width="${f2(sw)}" stroke-linejoin="round" />`;
-  // 底の 深み
-  o += `<path d="${d}" transform="${sc(0.9)}" fill="url(#mz-pud-d)" />`;
-  // 波紋（ゆっくり ひろがる）
-  o += `<ellipse class="rp" cx="${f2(cx + rx * 0.08)}" cy="${f2(cy + ry * 0.12)}" rx="${f2(rx * 0.55)}" ry="${f2(ry * 0.45)}" fill="none" stroke="#fff" stroke-opacity="0.5" stroke-width="${f2(lw)}" />`;
-  o += `<ellipse cx="${f2(cx + rx * 0.08)}" cy="${f2(cy + ry * 0.12)}" rx="${f2(rx * 0.28)}" ry="${f2(ry * 0.22)}" fill="none" stroke="#fff" stroke-opacity="0.38" stroke-width="${f2(lw)}" />`;
-  // 空の うつりこみ
-  o += `<path d="M${f2(cx - rx * 0.62)} ${f2(cy - ry * 0.34)} Q${f2(cx - rx * 0.3)} ${f2(cy - ry * 0.78)} ${f2(cx + rx * 0.12)} ${f2(cy - ry * 0.62)}" fill="none" stroke="url(#mz-sheen)" stroke-width="${f2(Math.max(1.2, t * 0.07))}" stroke-linecap="round" />`;
-  o += `<ellipse cx="${f2(cx + rx * 0.5)}" cy="${f2(cy - ry * 0.42)}" rx="${f2(rx * 0.1)}" ry="${f2(ry * 0.08)}" fill="#fff" fill-opacity="0.85" />`;
-  o += `<path d="M${f2(cx - rx * 0.2)} ${f2(cy + ry * 0.55)} h${f2(rx * 0.55)}" stroke="${bad ? '#ffe9e2' : 'var(--refl,#e8f8ff)'}" stroke-opacity="0.8" stroke-width="${f2(lw)}" stroke-linecap="round" />`;
+  const w = t * 0.98;
+  const h = Math.min(t * 0.74, w * PUDDLE_AR * 1.5);
+  const rot = jit(seed, 3) * 5;
+  let o = `<g transform="rotate(${f2(rot)} ${f2(t / 2)} ${f2(t * 0.53)})">`;
+  o += img('puddle', (t - w) / 2, t * 0.53 - h / 2, w, h);
+  if (bad) o += `<ellipse cx="${f2(t / 2)}" cy="${f2(t * 0.53)}" rx="${f2(w * 0.4)}" ry="${f2(h * 0.38)}" fill="#e5484d" fill-opacity="0.55" />`;
   return o + '</g>';
 }
 
-/** かわいたの しるし: 猫の 足あと。bad = ルールに あわない */
-export function pawCell(t: number, color?: string, bad = false, seed = 0): string {
-  const cx = t / 2;
-  const cy = t / 2;
-  const fill = bad ? 'fill="#e0705a"' : color ? `fill="${color}"` : 'class="paw-f"';
-  const rot = jit(seed, 5) * 16;
-  const pw = t * 0.15;
-  const toe = (dx: number, dy: number, a: number): string => `<ellipse cx="${f2(cx + t * dx)}" cy="${f2(cy + t * dy)}" rx="${f2(t * 0.052)}" ry="${f2(t * 0.068)}" transform="rotate(${a} ${f2(cx + t * dx)} ${f2(cy + t * dy)})" ${fill} />`;
-  return (
-    `<g transform="rotate(${f2(rot)} ${f2(cx)} ${f2(cy)})" opacity="${bad ? 1 : 0.92}">` +
-    `<path d="M${f2(cx)} ${f2(cy + t * 0.0)} C${f2(cx + pw * 1.35)} ${f2(cy - t * 0.02)} ${f2(cx + pw * 1.55)} ${f2(cy + t * 0.16)} ${f2(cx + pw * 0.55)} ${f2(cy + t * 0.19)} C${f2(cx + pw * 0.25)} ${f2(cy + t * 0.2)} ${f2(cx + pw * 0.2)} ${f2(cy + t * 0.16)} ${f2(cx)} ${f2(cy + t * 0.16)} C${f2(cx - pw * 0.2)} ${f2(cy + t * 0.16)} ${f2(cx - pw * 0.25)} ${f2(cy + t * 0.2)} ${f2(cx - pw * 0.55)} ${f2(cy + t * 0.19)} C${f2(cx - pw * 1.55)} ${f2(cy + t * 0.16)} ${f2(cx - pw * 1.35)} ${f2(cy - t * 0.02)} ${f2(cx)} ${f2(cy)} Z" ${fill} />` +
-    toe(-0.17, -0.045, -22) +
-    toe(-0.065, -0.14, -7) +
-    toe(0.065, -0.14, 7) +
-    toe(0.17, -0.045, 22) +
-    `</g>`
-  );
+/** かわいたの しるし: 肉球の スタンプ（2 種を マスの 番号で 使いわけ）。 */
+export function pawCell(t: number, seed = 0, opacity = 0.92): string {
+  const s = t * 0.68;
+  const rot = jit(seed, 5) * 18;
+  return `<g transform="rotate(${f2(rot)} ${f2(t / 2)} ${f2(t / 2)})" opacity="${opacity}">${img(seed % 2 ? 'paw2' : 'paw1', (t - s) / 2, (t - s) / 2, s, s)}</g>`;
 }
 
-/** 猫の 顔の 数字（にわの 左上の すみ）。state: done = そろった（金）/ over = 多すぎ・たりない */
+/** 数字の 猫（にわの 左上の すみ）。猫の 顔の 画像に 数字を のせる。state: done = そろった（金の 輪）/ over = 多すぎ・たりない（赤の 輪） */
 export function roomCat(t: number, label: string, variant: number, state: 'normal' | 'done' | 'over' = 'normal'): string {
-  const grad = state === 'done' ? 'mz-gold' : state === 'over' ? 'mz-red' : `mz-cat${variant % 4}`;
-  const stroke = state === 'over' ? '#c4553e' : state === 'done' ? '#b98216' : '#8a7560';
-  const s = t * 0.29;
-  const cx = t * 0.33;
-  const cy = t * 0.37;
-  const sw = Math.max(1, t * 0.042);
-  const inner = state === 'done' ? '#ffd9a0' : '#f5b8b0';
-  let o = `<ellipse cx="${f2(cx)}" cy="${f2(cy + s * 0.98)}" rx="${f2(s * 0.8)}" ry="${f2(s * 0.2)}" fill="#3b2a3c" fill-opacity="0.16" />`;
-  const ear = (sg: number): string => `<path d="M${f2(cx + sg * s * 0.98)} ${f2(cy - s * 0.1)} L${f2(cx + sg * s * 0.86)} ${f2(cy - s * 1.22)} L${f2(cx + sg * s * 0.08)} ${f2(cy - s * 0.78)} Z" fill="url(#${grad})" stroke="${stroke}" stroke-width="${f2(sw)}" stroke-linejoin="round" /><path d="M${f2(cx + sg * s * 0.8)} ${f2(cy - s * 0.4)} L${f2(cx + sg * s * 0.76)} ${f2(cy - s * 0.92)} L${f2(cx + sg * s * 0.34)} ${f2(cy - s * 0.7)} Z" fill="${inner}" opacity="0.85" />`;
-  o += ear(-1) + ear(1);
-  o += `<circle cx="${f2(cx)}" cy="${f2(cy)}" r="${f2(s)}" fill="url(#${grad})" stroke="${stroke}" stroke-width="${f2(sw)}" />`;
-  o += `<ellipse cx="${f2(cx - s * 0.32)}" cy="${f2(cy - s * 0.52)}" rx="${f2(s * 0.3)}" ry="${f2(s * 0.14)}" fill="#fff" fill-opacity="0.5" transform="rotate(-24 ${f2(cx - s * 0.32)} ${f2(cy - s * 0.52)})" />`;
-  const col = state === 'over' ? '#b6402b' : INK;
-  o += `<text x="${f2(cx)}" y="${f2(cy + s * 0.08)}" text-anchor="middle" dominant-baseline="central" font-size="${f2(t * 0.43)}" font-weight="800" fill="${col}" stroke="#fff" stroke-opacity="0.7" stroke-width="${f2(t * 0.05)}" paint-order="stroke" stroke-linejoin="round">${label}</text>`;
+  const fs = t * 0.7;
+  const cx = t * 0.36;
+  const cy = t * 0.4;
+  let o = `<ellipse cx="${f2(cx)}" cy="${f2(cy + fs * 0.46)}" rx="${f2(fs * 0.42)}" ry="${f2(fs * 0.09)}" fill="#3b2a3c" fill-opacity="0.16" />`;
+  if (state !== 'normal') {
+    const c = state === 'done' ? '#f3bd3c' : '#e5484d';
+    o += `<circle cx="${f2(cx)}" cy="${f2(cy)}" r="${f2(fs * 0.56)}" fill="${state === 'done' ? '#fff3c4' : '#ffd9d3'}" stroke="${c}" stroke-width="${f2(Math.max(1.5, t * 0.06))}" />`;
+  }
+  o += img(faceOf(variant), cx - fs / 2, cy - fs / 2, fs, fs);
+  if (label) {
+    const col = state === 'over' ? '#b6402b' : INK;
+    o += `<text x="${f2(cx)}" y="${f2(cy + fs * 0.06)}" text-anchor="middle" dominant-baseline="central" font-size="${f2(t * 0.5)}" font-weight="900" fill="${col}" stroke="#fff" stroke-width="${f2(t * 0.16)}" paint-order="stroke" stroke-linejoin="round">${label}</text>`;
+  }
   return o;
 }
 
@@ -173,66 +135,38 @@ export function starSvg(on: boolean, cls = ''): string {
   return `<svg viewBox="0 0 24 24" class="star-svg ${cls}${on ? ' on' : ''}" aria-hidden="true"><path d="M12 2.6l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.1 1.2-6.4L2.8 9.3l6.4-.8z" fill="${on ? 'url(#mz-star)' : '#e9dfd6'}" stroke="${on ? '#d9971a' : '#d6cabf'}" stroke-width="1.2" stroke-linejoin="round" /></svg>`;
 }
 
-// ---------------------------------------------------------------- 猫（ホーム・クリア用）
-/** すわった 猫（正面）。viewBox 0 0 120 120 */
-export function catArt(fur = 'ginger'): string {
-  const [a, b, stripe] = fur === 'cream' ? ['#fff6e6', '#ecd5b0', '#d9bb8e'] : ['#f9cf92', '#e49b52', '#c9783a'];
+/** HTML の 画像（ホーム・クリア・ボタンの 絵） */
+export const artImg = (n: ArtName, cls = '', style = ''): string => `<img class="${cls}" src="${artUrl(n)}" alt="" draggable="false" decoding="async"${style ? ` style="${style}"` : ''} />`;
+
+// ---------------------------------------------------------------- ホーム
+/** ホームの 絵: 水たまりの そばで 傘を さす 猫。小物は 散らばる。波紋・ゆれは CSS */
+export function heroHtml(): string {
   return (
-    `<g class="cat-tail"><path d="M86 104 C108 104 114 80 100 66" fill="none" stroke="${b}" stroke-width="10" stroke-linecap="round" /><path d="M86 104 C108 104 114 80 100 66" fill="none" stroke="${stripe}" stroke-width="10" stroke-linecap="round" stroke-dasharray="5 9" opacity="0.7" /></g>` +
-    `<ellipse cx="60" cy="112" rx="34" ry="6" fill="#3b2a3c" fill-opacity="0.14" />` +
-    `<path d="M30 108 C26 84 38 70 60 70 C82 70 94 84 90 108 Z" fill="${a}" stroke="${stripe}" stroke-width="1.6" stroke-linejoin="round" />` +
-    `<path d="M30 108 C26 84 38 70 60 70 C82 70 94 84 90 108 Z" fill="url(#mz-vig)" />` +
-    `<ellipse cx="49" cy="107" rx="9" ry="6" fill="#fff" stroke="${stripe}" stroke-width="1.4" /><ellipse cx="71" cy="107" rx="9" ry="6" fill="#fff" stroke="${stripe}" stroke-width="1.4" />` +
-    `<path d="M33 40 L35 14 L55 29 Z" fill="${a}" stroke="${stripe}" stroke-width="1.8" stroke-linejoin="round" /><path d="M87 40 L85 14 L65 29 Z" fill="${a}" stroke="${stripe}" stroke-width="1.8" stroke-linejoin="round" />` +
-    `<path d="M38 34 L38.6 21 L48 28.5 Z" fill="#f5b0a8" /><path d="M82 34 L81.4 21 L72 28.5 Z" fill="#f5b0a8" />` +
-    `<ellipse cx="60" cy="52" rx="29" ry="25" fill="${a}" stroke="${stripe}" stroke-width="1.8" />` +
-    `<ellipse cx="60" cy="52" rx="29" ry="25" fill="url(#mz-vig)" />` +
-    `<path d="M60 28 v8 M52 30 l1.5 6 M68 30 l-1.5 6" stroke="${stripe}" stroke-width="2.2" stroke-linecap="round" />` +
-    `<ellipse cx="42" cy="60" rx="6" ry="4" fill="#f4a0a0" fill-opacity="0.5" /><ellipse cx="78" cy="60" rx="6" ry="4" fill="#f4a0a0" fill-opacity="0.5" />` +
-    `<g class="cat-eyes"><ellipse cx="48.5" cy="52" rx="4" ry="5" fill="#3b2a3c" /><ellipse cx="71.5" cy="52" rx="4" ry="5" fill="#3b2a3c" /><circle cx="49.9" cy="50.2" r="1.5" fill="#fff" /><circle cx="72.9" cy="50.2" r="1.5" fill="#fff" /></g>` +
-    `<path d="M57.5 58 h5 l-2.5 3 z" fill="#e8808a" /><path d="M60 61 v2 M60 63 c-2 3 -6 3 -8 0 M60 63 c2 3 6 3 8 0" fill="none" stroke="#6b4a40" stroke-width="1.4" stroke-linecap="round" />` +
-    `<path d="M34 56 l-12 -2 M34 60 l-12 3 M86 56 l12 -2 M86 60 l12 3" stroke="#8a7060" stroke-width="1.1" stroke-linecap="round" opacity="0.7" />`
+    `<div class="hero" role="img" aria-label="傘を さした 猫と 水たまりの 絵">` +
+    `<div class="hero-sky"></div><div class="hero-grass"></div>` +
+    artImg('puddle', 'hero-puddle') +
+    `<span class="hero-rip"></span><span class="hero-rip r2"></span>` +
+    artImg('boots', 'hero-boots') +
+    artImg('leaf1', 'hero-leaf l1') +
+    artImg('leaf2', 'hero-leaf l2') +
+    artImg('paw1', 'hero-paw p1') +
+    artImg('paw2', 'hero-paw p2') +
+    artImg('cat-umbrella', 'hero-cat') +
+    `</div>`
   );
 }
 
-/** ホームの 絵: 雨上がりの 庭。猫が 水たまりを のぞく。波紋と しずくは CSS で 動く */
-export function heroHtml(): string {
-  const paws = [
-    [58, 232, -14],
-    [82, 218, 8],
-    [100, 238, -10],
-    [122, 222, 10],
-  ]
-    .map(([x, y, a], i) => `<g class="hero-paw" style="--pd:${i * 0.18}s" transform="translate(${x} ${y}) rotate(${a}) scale(0.7)">${pawCell(40, '#8d7a62', false, i).replace('opacity="0.92"', '')}</g>`)
-    .join('');
-  const tufts = (x: number, y: number, s = 1): string => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0 q-3 -12 -7 -16 M0 0 q0 -14 1 -20 M0 0 q4 -10 9 -14" fill="none" stroke="#5f9a4c" stroke-width="3" stroke-linecap="round" /></g>`;
-  const body =
-    `<defs><clipPath id="hero-clip"><rect x="4" y="4" width="292" height="256" rx="30"/></clipPath>` +
-    `<linearGradient id="hero-ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe3b1"/><stop offset="1" stop-color="#a9c98a"/></linearGradient>` +
-    `<linearGradient id="hero-rb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffb4b4"/><stop offset="0.25" stop-color="#ffd9a0"/><stop offset="0.5" stop-color="#fff0a0"/><stop offset="0.75" stop-color="#b6e8b0"/><stop offset="1" stop-color="#a6d4ff"/></linearGradient></defs>` +
-    `<g clip-path="url(#hero-clip)">` +
-    `<rect x="4" y="4" width="292" height="256" fill="url(#mz-sky)" />` +
-    `<ellipse cx="226" cy="64" rx="38" ry="22" fill="#fff" opacity="0.7" /><ellipse cx="196" cy="74" rx="26" ry="14" fill="#fff" opacity="0.6" /><ellipse cx="256" cy="76" rx="24" ry="13" fill="#fff" opacity="0.6" />` +
-    `<path d="M-20 170 A150 130 0 0 1 280 170" fill="none" stroke="url(#hero-rb)" stroke-width="16" opacity="0.38" transform="translate(20 0)" />` +
-    `<path d="M0 168 C40 142 80 150 120 158 C170 140 230 144 300 164 V270 H0 Z" fill="#9cc47e" />` +
-    `<path d="M0 182 C60 166 110 176 160 172 C210 168 260 176 300 180 V270 H0 Z" fill="url(#hero-ground)" />` +
-    `<g opacity="0.55" stroke="#8fb06f" stroke-width="2" fill="none"><path d="M10 200 h60 M14 222 h50 M230 206 h56 M240 232 h44" stroke-linecap="round"/></g>` +
-    `<ellipse cx="170" cy="212" rx="96" ry="30" fill="#4f7d9c" fill-opacity="0.2" />` +
-    `<ellipse cx="170" cy="210" rx="88" ry="26" fill="url(#mz-pud)" stroke="rgba(24,88,150,0.6)" stroke-width="2.4" />` +
-    `<ellipse cx="170" cy="216" rx="80" ry="18" fill="url(#mz-pud-d)" />` +
-    `<path d="M104 204 Q130 190 170 194" fill="none" stroke="url(#mz-sheen)" stroke-width="5" stroke-linecap="round" /><ellipse cx="226" cy="200" rx="9" ry="3.2" fill="#fff" opacity="0.8" />` +
-    `<path d="M120 218 h40 M180 222 h30" stroke="var(--refl,#e8f8ff)" stroke-width="2.2" stroke-linecap="round" opacity="0.8" />` +
-    `<ellipse class="hero-rip" cx="150" cy="212" rx="14" ry="5" fill="none" stroke="#fff" stroke-width="2" />` +
-    `<ellipse class="hero-rip r2" cx="150" cy="212" rx="14" ry="5" fill="none" stroke="#fff" stroke-width="2" />` +
-    `<ellipse class="hero-rip r3" cx="210" cy="216" rx="14" ry="5" fill="none" stroke="#fff" stroke-width="2" />` +
-    `<g class="hero-drop"><path d="M150 40 q-5 9 0 12 q5 -3 0 -12z" fill="#8fd0ee" stroke="#4b9fcf" stroke-width="1.2" /></g>` +
-    `<g class="hero-drop d2"><path d="M210 36 q-5 9 0 12 q5 -3 0 -12z" fill="#8fd0ee" stroke="#4b9fcf" stroke-width="1.2" /></g>` +
-    paws +
-    `<g transform="translate(184 112) scale(0.92)" class="hero-cat">${catArt()}</g>` +
-    tufts(24, 250, 1.2) + tufts(274, 246, 1) + tufts(256, 262, 0.8) +
-    `<g fill="#9d98d8"><circle cx="34" cy="168" r="6"/><circle cx="46" cy="162" r="6"/><circle cx="40" cy="176" r="6"/><circle cx="52" cy="174" r="5"/></g><g fill="#c7c3ee"><circle cx="38" cy="165" r="2.6"/><circle cx="48" cy="165" r="2.6"/></g>` +
-    `</g><rect x="4" y="4" width="292" height="256" rx="30" fill="none" stroke="url(#mz-frame)" stroke-width="6" />`;
-  return `<div class="hero" role="img" aria-label="雨上がりの 庭で 猫が 水たまりを のぞいている 絵"><svg class="hero-svg" viewBox="0 0 300 264">${body}</svg></div>`;
+/** クリアの カード: 水しぶきの 猫と、まわりに 散る 小物 */
+export function clearHtml(): string {
+  return (
+    `<div class="clear-art" aria-hidden="true">` +
+    artImg('umbrella', 'ca-item ca-umb') +
+    artImg('leaf1', 'ca-item ca-leaf1') +
+    artImg('leaf2', 'ca-item ca-leaf2') +
+    artImg('boots', 'ca-item ca-boots') +
+    artImg('cat-splash', 'msg-cat') +
+    `</div>`
+  );
 }
 
 // ---------------------------------------------------------------- ヘルプ・凡例の 絵
@@ -300,14 +234,4 @@ export function demoSvg(): string {
   const s = 26;
   const o = `<rect x="2" y="2" width="116" height="116" rx="14" fill="url(#mz-frame)" />${miniBoard(EXAMPLE, s, 8, 8, true, true)}`;
   return `<svg viewBox="0 0 120 120" class="demo" aria-hidden="true">${o}</svg>`;
-}
-
-/** アプリアイコン: にわと みずたまり と 猫（単体の SVG なので 定義を 中に 持つ） */
-export function iconSvg(): string {
-  let o = `<defs>${defsInner()}</defs><rect width="100" height="100" fill="#f6f5ef" />`;
-  o += `<rect x="6" y="6" width="88" height="88" rx="18" fill="#6d9c54" />`;
-  o += miniBoard(EXAMPLE, 20, 10, 10, true, false);
-  o += `<g transform="translate(10 10)">${roomCat(20, '1', 0)}</g>`;
-  o += `<g transform="translate(50 10)">${roomCat(20, '1', 1)}</g>`;
-  return o;
 }

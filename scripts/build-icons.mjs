@@ -1,10 +1,32 @@
-// アプリアイコン: 輪と だま（コード製の SVG）。  npm run icons
+// アプリアイコン: 画像（public/art/ の 傘の 猫と 水たまり）を 空色の 地に のせる。  npm run icons（先に npm run art）
 import { createRequire } from 'node:module';
-import { iconSvg } from '../src/ui/art.ts';
 const sharp = createRequire(import.meta.url)('sharp');
 
-const svg = (size) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100">${iconSvg()}</svg>`;
-for (const [size, name] of [[192, 'icon-192.png'], [512, 'icon-512.png'], [180, 'apple-touch-icon.png'], [64, 'favicon.png']]) {
-  await sharp(Buffer.from(svg(size))).png({ compressionLevel: 9 }).toFile(`public/${name}`);
+const bg = (size) =>
+  Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfeaff"/><stop offset="0.62" stop-color="#fdf7dc"/><stop offset="0.62" stop-color="#bfdc96"/><stop offset="1" stop-color="#93bd72"/></linearGradient></defs><rect width="${size}" height="${size}" fill="url(#g)"/></svg>`,
+  );
+
+/** scale = 絵が 占める 大きさ（maskable は 安全域に 収めるため 小さく） */
+async function icon(size, name, scale) {
+  const art = async (file, h) => sharp(`public/art/${file}.webp`).resize({ height: Math.round(h) }).png().toBuffer();
+  const catH = size * scale;
+  const cat = await art('cat-umbrella', catH);
+  const pud = await sharp('public/art/puddle.webp').resize({ width: Math.round(size * scale * 0.86) }).png().toBuffer();
+  const cm = await sharp(cat).metadata();
+  const pm = await sharp(pud).metadata();
+  const top = Math.round((size - catH) / 2 - size * 0.02);
+  await sharp(bg(size))
+    .composite([
+      { input: pud, left: Math.round(size * 0.5 - pm.width * 0.34), top: Math.round(top + catH - pm.height * 0.78) },
+      { input: cat, left: Math.round(size * 0.5 - cm.width / 2 - size * 0.1), top },
+    ])
+    .png({ compressionLevel: 9 })
+    .toFile(`public/${name}`);
 }
+await icon(512, 'icon-512.png', 0.86);
+await icon(192, 'icon-192.png', 0.86);
+await icon(180, 'apple-touch-icon.png', 0.86);
+await icon(64, 'favicon.png', 0.9);
+await icon(512, 'icon-maskable-512.png', 0.62);
 console.log('icons done');

@@ -7,5 +7,5 @@
 - 論理は `src/logic.ts`（実装 A: 手筋の推論 + 深さ優先）、独立の検算は `scripts/audit.ts`（実装 B: マスを順に決める全探索）。
 - タッチ判定は純粋関数 `src/ui/touch.ts`。測定は `scripts/touch-sim.ts`（純粋）と `scripts/touch-audit.mjs`（ブラウザ）。クリアは `scripts/touch-clear.mjs`。
 - 保存キーの接頭辞は `mizutamari:`。公開は `npm run deploy`（gh-pages）。dev ポートは 5427。
-- 絵はすべてコード製の SVG（`src/ui/art.ts`）。画像ファイルは持たない。
-- pwa-polish を流すと manifest の maskable アイコンが重複する。流したあと、purpose の無い maskable の行を消す。
+- 絵は ChatGPT で生成した透明 PNG（`assets-src/` のシート 2 枚）を `npm run art`（`scripts/slice-art.mjs`）で `public/art/` の WebP に切り出して使う（コード製 SVG で絵を描き直さない）。使い方は `src/ui/art.ts`。アイコンは `npm run icons`（`npm run art` のあと）。
+- pwa-polish を流すと manifest の maskable アイコンが重複する。流したあと、purpose の無い maskable の行を消す（アイコン画像は `npm run icons` が作る）。
