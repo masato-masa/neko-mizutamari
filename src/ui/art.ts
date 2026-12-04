@@ -1,7 +1,7 @@
 // 絵は ChatGPT で 生成した 画像（assets-src/ の シート → scripts/slice-art.mjs で public/art/ に 切り出し）。
 // 世界観 = 雨上がりの 庭で ねこさがし。エリア = 色で ぬり分けた 区画（色・しるしは src/colors.ts）、ねこ = 猫の 顔の 画像、
 // ねこなし = ×。生け垣・石垣・枠の 色は ワールドごとに PALETTES で 差し替える（CSS 変数）。
-import { COLORS, markPath } from '../colors.ts';
+import { COLORS } from '../colors.ts';
 
 export const INK = '#3b2a3c';
 
@@ -82,9 +82,8 @@ export function catCell(t: number, variant: number, bad = false): string {
   const R = t * 0.4;
   const fs = t * 0.74;
   let o = `<ellipse cx="${f2(cx)}" cy="${f2(cy + R * 0.82)}" rx="${f2(R * 0.78)}" ry="${f2(R * 0.16)}" fill="#3b2a3c" fill-opacity="0.16" />`;
-  o += `<circle cx="${f2(cx)}" cy="${f2(cy)}" r="${f2(R)}" fill="#fff" fill-opacity="0.94" stroke="${bad ? '#d12f3a' : '#fff'}" stroke-width="${f2(bad ? Math.max(2, t * 0.07) : 1)}" />`;
   o += img(faceOf(variant), cx - fs / 2, cy - fs / 2 + t * 0.01, fs, fs);
-  if (bad) o += `<circle cx="${f2(cx)}" cy="${f2(cy)}" r="${f2(R)}" fill="#e5484d" fill-opacity="0.28" />`;
+  if (bad) o += `<circle cx="${f2(cx)}" cy="${f2(cy)}" r="${f2(R)}" fill="#e5484d" fill-opacity="0.28" stroke="#d12f3a" stroke-width="${f2(Math.max(2, t * 0.07))}" />`;
   return o;
 }
 
@@ -95,12 +94,6 @@ export function xCell(t: number, bad = false): string {
   const sw = Math.max(2, t * 0.085);
   const col = bad ? '#d12f3a' : INK;
   return `<path d="M${f2(a)} ${f2(a)}L${f2(b)} ${f2(b)}M${f2(b)} ${f2(a)}L${f2(a)} ${f2(b)}" stroke="${col}" stroke-opacity="${bad ? 0.9 : 0.46}" stroke-width="${f2(sw)}" stroke-linecap="round" fill="none" />`;
-}
-
-/** 色ごとの しるし（形）。x,y = 左上、s = 大きさ */
-export function markSvg(color: number, x: number, y: number, s: number, opacity = 0.62): string {
-  const m = COLORS[color % COLORS.length]!.mark;
-  return `<g transform="translate(${f2(x)} ${f2(y)}) scale(${f2(s / 24)})" fill="${INK}" stroke="${m === 'ring' ? INK : 'none'}" opacity="${opacity}">${markPath(m)}</g>`;
 }
 
 /** マスの 番号から 決まる ゆらぎ（-1〜1）。同じ マスは いつも 同じ 向き */
@@ -126,7 +119,7 @@ export const artImg = (n: ArtName, cls = '', style = ''): string => `<img class=
 /** 一覧の しるし付きの 色の 札（HTML の SVG） */
 export function swatchSvg(color: number, cls = 'chip-sw'): string {
   const c = COLORS[color % COLORS.length]!;
-  return `<svg viewBox="0 0 24 24" class="${cls}" aria-hidden="true"><rect x="0.5" y="0.5" width="23" height="23" rx="6.5" fill="${c.hex}" stroke="rgb(59 42 60 / 0.28)" /><g transform="translate(4.8 4.8) scale(0.6)" fill="${INK}" stroke="${c.mark === 'ring' ? INK : 'none'}" opacity="0.72">${markPath(c.mark)}</g></svg>`;
+  return `<svg viewBox="0 0 24 24" class="${cls}" aria-hidden="true"><rect x="0.5" y="0.5" width="23" height="23" rx="6.5" fill="${c.hex}" stroke="rgb(59 42 60 / 0.28)" /></svg>`;
 }
 
 // ---------------------------------------------------------------- ホーム
@@ -170,7 +163,7 @@ export function pieceSvg(kind: string, cls = 'lg-svg'): string {
   let body = '';
   if (kind === 'cat') body = bg(5) + catCell(T, 2);
   else if (kind === 'x') body = bg(6) + xCell(T);
-  else if (kind === 'area') body = `<rect x="2" y="2" width="46" height="46" rx="10" fill="${COLORS[0]!.hex}"/><rect x="52" y="2" width="46" height="46" rx="10" fill="${COLORS[2]!.hex}"/><rect x="2" y="52" width="46" height="46" rx="10" fill="${COLORS[5]!.hex}"/><rect x="52" y="52" width="46" height="46" rx="10" fill="${COLORS[8]!.hex}"/>${markSvg(0, 8, 8, 24, 0.7)}${markSvg(2, 58, 8, 24, 0.7)}${markSvg(5, 8, 58, 24, 0.7)}${markSvg(8, 58, 58, 24, 0.7)}`;
+  else if (kind === 'area') body = `<rect x="2" y="2" width="46" height="46" rx="10" fill="${COLORS[0]!.hex}"/><rect x="52" y="2" width="46" height="46" rx="10" fill="${COLORS[2]!.hex}"/><rect x="2" y="52" width="46" height="46" rx="10" fill="${COLORS[5]!.hex}"/><rect x="52" y="52" width="46" height="46" rx="10" fill="${COLORS[8]!.hex}"/>`;
   return wrap(100, 100, body, cls);
 }
 
@@ -186,7 +179,7 @@ const EXAMPLE: Mini = {
   w: 4,
   h: 4,
   rm: [0, 0, 1, 1, 0, 0, 1, 1, 2, 2, 3, 3, 2, 2, 3, 3],
-  colors: [0, 2, 5, 8],
+  colors: [0, 0, 0, 0],
   cats: [0, 3, 12, 15],
 };
 /** 小さな 盤の 絵（枠・エリア・ねこ・しるし） */
@@ -207,12 +200,6 @@ function miniBoard(m: Mini, s: number, x0: number, y0: number): string {
   }
   o += `<path d="${e}" stroke="var(--edge,#4d7a40)" stroke-width="${sw}" stroke-linecap="round" fill="none" />`;
   o += `<rect x="${x0}" y="${y0}" width="${m.w * s}" height="${m.h * s}" rx="${s * 0.15}" fill="none" stroke="var(--edge,#4d7a40)" stroke-width="${sw * 1.3}" />`;
-  const seen = new Set<number>();
-  m.rm.forEach((r, i) => {
-    if (seen.has(r)) return;
-    seen.add(r);
-    o += markSvg(m.colors[r]!, x0 + (i % m.w) * s + s * 0.07, y0 + Math.floor(i / m.w) * s + s * 0.07, s * 0.26, 0.7);
-  });
   for (const i of m.cats) o += `<g transform="translate(${x0 + (i % m.w) * s} ${y0 + Math.floor(i / m.w) * s})">${catCell(s, m.rm[i]!)}</g>`;
   return o;
 }

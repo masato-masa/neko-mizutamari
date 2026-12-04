@@ -6,6 +6,10 @@ export interface RegColor {
   hex: string;
   mark: 'circle' | 'triangle' | 'square' | 'diamond' | 'star' | 'plus' | 'pentagon' | 'hexagon' | 'tridown' | 'ring' | 'bars' | 'heart';
 }
+/** エリアの 色は「そのエリアに 入る ねこの かず」で きまる（0 ひき = はいいろ、1 = あか、2 = あお、3 = きいろ、4 = みどり、5 = むらさき）。エリアごとに ちがう 色は 使わない（2026-12-05 MZ-10）。 */
+export const COUNT_COLOR = [11, 0, 7, 2, 4, 8];
+export const colorOfCount = (n: number): number => COUNT_COLOR[Math.min(Math.max(n, 0), COUNT_COLOR.length - 1)]!;
+
 export const COLORS: RegColor[] = [
   { name: 'あか', hex: '#f3a0a0', mark: 'circle' },
   { name: 'だいだい', hex: '#f6bb7e', mark: 'triangle' },

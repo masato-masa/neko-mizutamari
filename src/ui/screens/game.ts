@@ -1,7 +1,7 @@
-import { COLORS, colorsOf } from '../../colors.ts';
+import { COLORS, colorOfCount } from '../../colors.ts';
 import { getLevel, nextLevelId, worldIndexOf } from '../../levels.ts';
 import { R, catCounts, errorsOf, hintFor, isSolved, levelAllow, puzOf, tipFor, type Errs, type Hint } from '../../logic.ts';
-import { applyPalette, artImg, artUrl, catCell, clearHtml, faceOf, markSvg, palOf, pawCell, starSvg, swatchSvg, xCell } from '../art.ts';
+import { applyPalette, artImg, artUrl, catCell, clearHtml, faceOf, palOf, pawCell, starSvg, swatchSvg, xCell } from '../art.ts';
 import { iconBack, iconGear, iconHelp, iconHint, iconReset, iconUndo } from '../icons.ts';
 import { openHelpSheet, openSettingsSheet } from '../sheets.ts';
 import { sfx } from '../sfx.ts';
@@ -33,7 +33,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   const allow = levelAllow(wi, li);
   const pal = palOf(wi);
   applyPalette(wi);
-  const pc = colorsOf(level.rm, w); // エリアごとの 色の 番号
+  const pc = level.k.map(colorOfCount); // エリアごとの 色の 番号（ねこの かずで きまる）
   const regName = (r: number): string => COLORS[pc[r]!]!.name;
   const totalCats = level.k.reduce((a, b) => a + b, 0);
 
@@ -183,15 +183,6 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     hedge(e, sw);
     hedge(`M${PAD} ${PAD}h${w * t}v${h * t}h${-w * t}z`, sw * 1.2);
     mk('rect', { x: PAD, y: PAD, width: w * t, height: h * t, fill: 'url(#mz-vig)' }, gLine);
-    // エリアの しるし（左上の マス）。色だけに たよらない
-    const seen = new Set<number>();
-    for (let i = 0; i < P.N; i++) {
-      const r = P.rm[i]!;
-      if (seen.has(r)) continue;
-      seen.add(r);
-      const g = mk('g', { class: 'area-mark', 'data-role': 'mark', 'data-region': r }, gLine);
-      g.innerHTML = markSvg(pc[r]!, ox(i) + t * 0.1, oy(i) + t * 0.1, t * 0.27, 0.66);
-    }
   };
   const drawMarks = (): void => {
     gX.replaceChildren();

@@ -15,11 +15,14 @@ export interface Tune {
   AVGLINE?: boolean; // ドラッグの 線（行・列）は 触りはじめから ドラッグが 始まるまでの 平均の 位置で えらぶ
   RELINE?: boolean; // ドラッグの 線（行・列）は 指を はなすまで 触った 点ぜんぶの 平均で えらびなおす（変わったら 塗った ぶんを もとに もどして 塗りなおす）
   IMMEDIATE: boolean; // 触った 瞬間に 切りかえる（素朴）
+  FREE?: boolean; // 自由ななぞり: 指が 通った マスを そのまま 塗る（線に 固定しない。折れても 過去の 線は うごかない）
 }
 export const TUNES: Record<string, Tune> = {
   naive: { DRAG_PX: 0, TAP_PX: 7, LOCK: false, CENTROID: false, DEAD: 0, IMMEDIATE: true },
   old: { DRAG_PX: 18, TAP_PX: 24, LOCK: true, CENTROID: true, DEAD: 0.06, IMMEDIATE: false },
-  new: { DRAG_PX: 34, TAP_PX: 32, LOCK: true, CENTROID: true, DEAD: 0.06, AVGLINE: true, RELINE: true, IMMEDIATE: false },
+  // 2026-12-05 MZ-12: 通った マスだけを × に する（以前の new は 線に 固定して 平均で えらびなおしたので、折れると 一列が 動いた）
+  new: { DRAG_PX: 34, TAP_PX: 32, LOCK: false, CENTROID: true, DEAD: 0.06, IMMEDIATE: false, FREE: true },
+  line: { DRAG_PX: 34, TAP_PX: 32, LOCK: true, CENTROID: true, DEAD: 0.06, AVGLINE: true, RELINE: true, IMMEDIATE: false },
 };
 
 export interface Env {
@@ -167,10 +170,34 @@ export class Stroke {
     }
     this.changed = this.painted.size > 0;
   }
+  private trail: [number, number][] = []; // FREE: ドラッグが 始まる前に 通った 点
   private start = 0; // RELINE: はじめの マスの 線の 上の 位置
+  /** FREE: 2 点の あいだを 細かく たどって、通った マスを 塗る */
+  private freeTo(x0: number, y0: number, x1: number, y1: number): void {
+    const { t, w, h } = this.env;
+    const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (t * 0.2)));
+    for (let k = 1; k <= steps; k++) {
+      const x = x0 + ((x1 - x0) * k) / steps;
+      const y = y0 + ((y1 - y0) * k) / steps;
+      const i = cellAt(x, y, t, w, h);
+      // マスの ふちの すれすれ（ふちから 0.05 マス 以内）は 通った ことに しない（指の ぶれで となりまで 塗らない）
+      if (i >= 0 && edgeDist(x, y, t) >= 0.05) this.visit(i);
+    }
+  }
   private beginDrag(x: number, y: number): void {
     const { t, w, h } = this.env;
     this.dragging = true;
+    if (this.tune.FREE) {
+      const s = cellAt(this.x0, this.y0, t, w, h);
+      if (s >= 0) this.visit(s, false);
+      let [px, py] = [this.x0, this.y0];
+      for (const [tx, ty] of this.trail) {
+        this.freeTo(px, py, tx, ty);
+        [px, py] = [tx, ty];
+      }
+      this.freeTo(px, py, x, y);
+      return;
+    }
     const dx = x - this.x0;
     const dy = y - this.y0;
     this.axis = Math.abs(dx) >= Math.abs(dy) ? 'h' : 'v';
@@ -201,12 +228,15 @@ export class Stroke {
     this.sy += y;
     this.cnt++;
     this.far = Math.max(this.far, Math.hypot(x - this.x0, y - this.y0));
+    if (this.tune.FREE && !this.dragging) this.trail.push([x, y]);
     if (this.tune.IMMEDIATE) {
       const dist = Math.hypot(x - this.px, y - this.py);
       const steps = Math.max(1, Math.ceil(dist / (this.env.t * 0.25)));
       for (let k = 1; k <= steps; k++) this.paintTo(this.px + ((x - this.px) * k) / steps, this.py + ((y - this.py) * k) / steps);
-    } else if (this.dragging) this.paintTo(x, y);
-    else if (this.far > this.tune.DRAG_PX && this.env.brush === 1) this.beginDrag(x, y);
+    } else if (this.dragging) {
+      if (this.tune.FREE) this.freeTo(this.px, this.py, x, y);
+      else this.paintTo(x, y);
+    } else if (this.far > this.tune.DRAG_PX && this.env.brush === 1) this.beginDrag(x, y);
     this.px = x;
     this.py = y;
   }

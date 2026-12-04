@@ -3,7 +3,7 @@
 //   一致させるもの: 解の数（1）・解・でたらめ成功率（BigInt で 正確に 数える）
 // そのうえで 面の 並び・各 ワールドの 手筋の 必須性・ヒント完走（途中・まちがいの あと）・まちがい検出・難しさの 上がり幅・エリアの 色を 測る。
 import { readFileSync } from 'node:fs';
-import { COLORS, colorsOf, deltaE, edgesOf, labOf } from '../src/colors.ts';
+import { COLORS, COUNT_COLOR, deltaE, labOf } from '../src/colors.ts';
 import { RULE_BY_ID, WORLD_TEXT, errorsOf, hintFor, humanSolve, isSolved, levelAllow, puzOf, randomLog10, solveAll, type LevelDef } from '../src/logic.ts';
 import { mulberry32 } from '../src/rng.ts';
 import { PLAN } from './plan.ts';
@@ -125,8 +125,6 @@ let overTrials = 0;
 let longText = 0;
 let newUse = 0;
 let newUseTotal = 0;
-let minDE = 1e9;
-let minDEid = '';
 let maxRegs = 0;
 let zeroLevels = 0;
 const rnd = mulberry32(777);
@@ -139,8 +137,13 @@ const INK_Y = labOf('#3b2a3c').Y;
   let minContrast = 1e9;
   for (const c of COLORS) minContrast = Math.min(minContrast, (labOf(c.hex).Y + 0.05) / (INK_Y + 0.05));
   ok(minContrast >= 4.5, `色と インクの コントラストが 足りない（${minContrast.toFixed(2)}）`);
-  console.log(`色: ${COLORS.length} 色、インクとの コントラスト 最小 ${minContrast.toFixed(2)}、しるしは ぜんぶ ちがう形（${new Set(COLORS.map((c) => c.mark)).size} 種）`);
-  ok(new Set(COLORS.map((c) => c.mark)).size === COLORS.length, 'しるしが 重なっている');
+  console.log(`色: ${COLORS.length} 色、インクとの コントラスト 最小 ${minContrast.toFixed(2)}`);
+  // ねこの かず（0〜5）ごとの 色は ぜんぶ ちがい、色の ちがい ΔE は 20 以上
+  let mn = 1e9;
+  for (let i = 0; i < COUNT_COLOR.length; i++) for (let j = i + 1; j < COUNT_COLOR.length; j++) mn = Math.min(mn, deltaE(COUNT_COLOR[i]!, COUNT_COLOR[j]!));
+  ok(new Set(COUNT_COLOR).size === COUNT_COLOR.length, 'かずごとの 色が 重なる');
+  ok(mn >= 20, `かずごとの 色が ちかい（ΔE ${mn.toFixed(1)}）`);
+  console.log(`かずごとの 色（0〜5 ひき）: 色の ちがい 最小 ΔE ${mn.toFixed(1)}`);
 }
 
 worlds.forEach((wd, wi) => {
@@ -167,15 +170,8 @@ worlds.forEach((wd, wi) => {
     maxRegs = Math.max(maxRegs, nR);
     const bad = checkSolB(l);
     ok(bad === null, `${id} 正解が ルール違反: ${bad}`);
-    // 色: エリアごとに ちがう 色、となりあう エリアは ΔE 20 以上
-    {
-      const cs = colorsOf(l.rm, w);
-      ok(new Set(cs).size === nR, `${id} 色が 重なる`);
-      let m = 1e9;
-      for (const [a, b] of edgesOf(l.rm, w)) m = Math.min(m, deltaE(cs[a]!, cs[b]!));
-      ok(m >= 20, `${id} となりあう エリアの 色が ちかい（ΔE ${m.toFixed(1)}）`);
-      if (m < minDE) ((minDE = m), (minDEid = id));
-    }
+    // 色は ねこの かずで きまる（MZ-10）。どの かずも COUNT_COLOR の 範囲に 入る
+    ok(l.k.every((x) => x <= COUNT_COLOR.length - 1), `${id} ねこの かずに 色が ない`);
     const p = puzOf(l);
     // A / B の 解
     const a = solveAll(p, 2);
@@ -342,7 +338,7 @@ for (const r of hardRows) console.log('  ' + r);
 console.log('難しさ W 平均:', worldHard.map((x) => x.toFixed(1)).join(' → '));
 console.log('でたらめ成功率（1 / 10^x の x, 5 面の 平均）:', meanLog.map((x) => x.toFixed(2)).join(' → '));
 console.log(`2〜5 面目で その ワールドの 新手筋を 使う 面: ${newUse}/${newUseTotal}`);
-console.log(`色: となりあう エリアの ΔE 最小 ${minDE.toFixed(1)}（${minDEid}）/ エリア数 最大 ${maxRegs} / ねこ 0 ひきの エリアが ある 面 ${zeroLevels}/40`);
+console.log(`エリア数 最大 ${maxRegs} / ねこ 0 ひきの エリアが ある 面 ${zeroLevels}/40`);
 console.log(`ヒント完走 最大 ${hintMax} 回 / 途中 ${partialRuns} 回・まちがいの あと ${mistakeRuns} 回 / 手筋で 進めず ${fallback} / 偽の 赤 ${falseAlarm}/${falseTrials} / ねこの ならび 検出 ${adjDetected}/${adjTrials} / 数ごえ 検出 ${overDetected}/${overTrials}`);
 if (fails.length) {
   console.log(`\n失敗 ${fails.length} 件`);
