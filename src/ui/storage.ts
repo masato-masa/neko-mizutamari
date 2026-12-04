@@ -2,10 +2,11 @@ import { ALL_LEVELS } from '../levels.ts';
 
 
 // 他のゲームと被らない接頭辞（mizutamari:）。クリア・★は面の番号（1-1〜8-5）に付く。
-// 途中のようす（KEY_SAVE）は マスの状態（マスごとに 1 文字: 0 まだ / 1 かわいた / 2 みず）と 使ったヒントの数。面を作り直したら v を上げて捨てる。
-const KEY = 'mizutamari:v1';
-const KEY_SAVE = 'mizutamari:save:v2';
-const KEY_SAVE_OLD: string[] = ['mizutamari:save:v1']; // v1 → v2（2026-11-30: W1〜W4 の 面を 大きな にわで 作り直した）。 // 面を 作り直したら v を 上げて ここへ 古い キーを 足す（★・クリアは KEY のまま 引きつぐ）
+// 途中のようす（KEY_SAVE）は マスの状態（マスごとに 1 文字: 0 まだ / 1 ×（ねこなし）/ 2 ねこ）と 使ったヒントの数。
+// v3 = ねこのいろさがし（2026-12-04 ルールを 作り直した）。前の みずたまり 版の 記録・途中保存は 読みすてる（★も リセット）。
+const KEY = 'mizutamari:v3';
+const KEY_SAVE = 'mizutamari:save:v3';
+const KEY_OLD: string[] = ['mizutamari:v1', 'mizutamari:save:v1', 'mizutamari:save:v2']; // ルールを 作り直したら v を 上げて ここへ 古い キーを 足す
 export const starsOf = (hints: number): 1 | 2 | 3 => (hints === 0 ? 3 : hints <= 2 ? 2 : 1);
 type Rec = { stars: 1 | 2 | 3 };
 /** 途中のようす。s = マスの状態、h = ここまでに 見たヒントの数 */
@@ -52,7 +53,7 @@ const readObj = <T>(key: string): Record<string, T> => {
 
 export class Progress {
   private data: Record<string, Rec> = readObj<Rec>(KEY);
-  private saves: Record<string, Saved> = (KEY_SAVE_OLD.forEach((k) => kv.del(k)), readObj<Saved>(KEY_SAVE));
+  private saves: Record<string, Saved> = (KEY_OLD.forEach((k) => kv.del(k)), readObj<Saved>(KEY_SAVE));
 
   private save(): void {
     kv.set(KEY, JSON.stringify(this.data));
@@ -91,7 +92,7 @@ export class Progress {
     this.saves = {};
     kv.del(KEY);
     kv.del(KEY_SAVE);
-    KEY_SAVE_OLD.forEach((k) => kv.del(k));
+    KEY_OLD.forEach((k) => kv.del(k));
   }
 
   /** 途中のようす（離れても残る。続きから再開できる） */

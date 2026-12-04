@@ -29,8 +29,8 @@ export function renderHome(root: HTMLElement, deps: Deps): () => void {
         </div>
         <div class="home">
           <div class="home-hero">${heroHtml()}</div>
-          <h1 class="home-title">ねこのみずたまり</h1>
-          <p class="home-sub">にわごとの 数だけ みずたまりを おこう</p>
+          <h1 class="home-title">ねこのいろさがし</h1>
+          <p class="home-sub">色の エリアごとの 数だけ ねこを さがそう</p>
           <div class="home-buttons">
             <button class="home-btn primary resume-btn" type="button">${total > 0 ? 'つづきから' : 'はじめる'}</button>
             <button class="home-btn select-btn" type="button">ステージをえらぶ</button>

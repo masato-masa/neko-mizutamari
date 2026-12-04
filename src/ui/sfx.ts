@@ -74,7 +74,7 @@ const buzz = (ms: number | number[]): void => {
 };
 
 let noiseBuf: AudioBuffer | null = null;
-/** 水しぶき・足音用の ノイズ 1 秒ぶん（使いまわす） */
+/** 足音用の ノイズ 1 秒ぶん（使いまわす） */
 function noise(c: AudioContext): AudioBuffer {
   if (!noiseBuf) {
     noiseBuf = c.createBuffer(1, c.sampleRate, c.sampleRate);
@@ -83,7 +83,7 @@ function noise(c: AudioContext): AudioBuffer {
   }
   return noiseBuf;
 }
-/** フィルターを かけた ノイズの 一撃（しぶき・ぽふっ） */
+/** フィルターを かけた ノイズの 一撃（ぽふっ） */
 function puff(dur: number, vol: number, at: number, type: BiquadFilterType, f0: number, f1: number, q = 1): void {
   const c = audio();
   if (!c || !master) return;
@@ -103,11 +103,15 @@ function puff(dur: number, vol: number, at: number, type: BiquadFilterType, f0: 
   src.start(t0, Math.random() * 0.5);
   src.stop(t0 + dur + 0.03);
 }
-/** 水の しずく音: 泡が のぼる ような 「ぽちゃん」（周波数が 上へ すべる 正弦波）+ 着水の しぶき */
-function drop(f: number, vol: number, at = 0): void {
-  tone(f, 0.16, 'sine', vol, at, f * 2.1, 3600);
-  tone(f * 0.5, 0.1, 'sine', vol * 0.35, at, f * 0.9, 1800);
-  puff(0.05, vol * 0.5, at, 'bandpass', f * 5, f * 3, 2);
+/** 子猫の 「みゃ」: 三角波が すこし 上へ すべって 消える（ねこを おいた 音） */
+function mew(f: number, vol: number, at = 0, dur = 0.17): void {
+  tone(f, dur, 'triangle', vol, at, f * 1.45, 3200);
+  tone(f * 2.01, dur * 0.8, 'sine', vol * 0.22, at, f * 2.7, 4200);
+}
+/** 澄んだ 鈴の 音 */
+function bell(f: number, vol: number, at = 0): void {
+  tone(f, 0.5, 'sine', vol, at, 0, 5000);
+  tone(f * 2.76, 0.22, 'sine', vol * 0.18, at, 0, 6000);
 }
 /** 猫の 「にゃ」: のこぎり波を 母音の 山（バンドパス）で なぞる */
 function nya(at: number, vol = 0.05, base = 560): void {
@@ -136,23 +140,23 @@ function nya(at: number, vol = 0.05, base = 560): void {
 
 const PENTA = [0, 2, 4, 7, 9];
 export const sfx = {
-  /** みずたまりを おいた（ぽちゃん。ふやすほど 音が 高く） */
-  puddle(k = 0): void {
-    if (!gate('puddle', 25)) return;
-    const f = 300 * Math.pow(2, (PENTA[k % 5]! + 12 * Math.floor((k % 10) / 5)) / 12);
-    drop(f, 0.09);
-    drop(f * 1.5, 0.03, 0.09);
+  /** ねこを おいた（みゃ。ふやすほど 音が 高く） */
+  cat(k = 0): void {
+    if (!gate('cat', 25)) return;
+    const f = 330 * Math.pow(2, (PENTA[k % 5]! + 12 * Math.floor((k % 10) / 5)) / 12);
+    mew(f, 0.075);
+    puff(0.05, 0.035, 0, 'lowpass', 1200, 300, 0.7);
     buzz(6);
   },
-  /** 消した（ちいさな 逆の しずく） */
+  /** 消した（ちいさな 下がる 音） */
   erase(): void {
     if (!gate('erase', 30)) return;
     tone(620, 0.09, 'sine', 0.05, 0, 330, 2400);
     puff(0.05, 0.02, 0, 'bandpass', 1800, 900, 2);
   },
-  /** かわいたの しるし（肉球の ぽふっ） */
-  dry(): void {
-    if (!gate('dry', 30)) return;
+  /** × の しるし（肉球の ぽふっ） */
+  mark(): void {
+    if (!gate('mark', 30)) return;
     puff(0.07, 0.07, 0, 'lowpass', 1400, 300, 0.7);
     tone(190, 0.07, 'sine', 0.06, 0, 120, 700);
   },
@@ -167,7 +171,7 @@ export const sfx = {
     if (!gate('back', 30)) return;
     tone(520, 0.08, 'sine', 0.045, 0, 300, 2000);
   },
-  /** にわの 数が そろった（きらっ） */
+  /** エリアの 数が そろった（きらっ） */
   room(): void {
     if (!gate('room', 120)) return;
     tone(1046.5, 0.18, 'sine', 0.05, 0, 0, 4200);
@@ -184,12 +188,9 @@ export const sfx = {
     if (!gate('tap', 40)) return;
     tone(440, 0.05, 'sine', 0.035, 0, 520, 2400);
   },
-  /** できあがり（しずくの アルペジオ + 猫の にゃ） */
+  /** できあがり（鈴の アルペジオ + 猫の にゃ） */
   clear(): void {
-    [0, 2, 4, 7, 9, 12, 16].forEach((s, i) => {
-      const f = 392 * Math.pow(2, s / 12);
-      drop(f, 0.06, 0.04 + i * 0.1);
-    });
+    [0, 2, 4, 7, 9, 12, 16].forEach((s, i) => bell(392 * Math.pow(2, s / 12), 0.06, 0.04 + i * 0.1));
     [12, 16, 19, 24].forEach((s, i) => tone(523.25 * Math.pow(2, s / 12), 0.7, 'triangle', 0.05, 0.8 + i * 0.07, 0, 3400));
     nya(1.0, 0.05, 600);
     buzz([30, 40, 60]);

@@ -1,4 +1,4 @@
-// アプリアイコン: 画像（public/art/ の 傘の 猫と 水たまり）を 空色の 地に のせる。  npm run icons（先に npm run art）
+// アプリアイコン: 画像（public/art/ の 傘の 猫と、のぞく 猫の 顔 2 つ）を 空色の 地に のせる。  npm run icons（先に npm run art）
 import { createRequire } from 'node:module';
 const sharp = createRequire(import.meta.url)('sharp');
 
@@ -12,14 +12,16 @@ async function icon(size, name, scale) {
   const art = async (file, h) => sharp(`public/art/${file}.webp`).resize({ height: Math.round(h) }).png().toBuffer();
   const catH = size * scale;
   const cat = await art('cat-umbrella', catH);
-  const pud = await sharp('public/art/puddle.webp').resize({ width: Math.round(size * scale * 0.86) }).png().toBuffer();
+  const face = async (file, w) => sharp(`public/art/${file}.webp`).resize({ width: Math.round(w) }).png().toBuffer();
+  const f1 = await face('face-orange', size * scale * 0.34);
+  const f2 = await face('face-blue', size * scale * 0.28);
   const cm = await sharp(cat).metadata();
-  const pm = await sharp(pud).metadata();
   const top = Math.round((size - catH) / 2 - size * 0.02);
   await sharp(bg(size))
     .composite([
-      { input: pud, left: Math.round(size * 0.5 - pm.width * 0.34), top: Math.round(top + catH - pm.height * 0.78) },
-      { input: cat, left: Math.round(size * 0.5 - cm.width / 2 - size * 0.1), top },
+      { input: f1, left: Math.round(size * 0.5 + size * scale * 0.06), top: Math.round(top + catH * 0.5) },
+      { input: f2, left: Math.round(size * 0.5 + size * scale * 0.22), top: Math.round(top + catH * 0.2) },
+      { input: cat, left: Math.round(size * 0.5 - cm.width / 2 - size * 0.14), top },
     ])
     .png({ compressionLevel: 9 })
     .toFile(`public/${name}`);

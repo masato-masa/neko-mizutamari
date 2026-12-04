@@ -25,7 +25,7 @@ export function renderSelect(root: HTMLElement, deps: Deps): () => void {
           </button>`;
       })
       .join('');
-    return `<section class="world" style="--wdot:${p.dot};--wedge:${p.edge};--wg:${p.g[0]}">
+    return `<section class="world" style="--wdot:${p.dot};--wedge:${p.edge};--wg:${p.tint}">
       <h2 class="world-head"><span class="world-name"><i class="wchip">${wi + 1}</i><span class="wtext">${w.name}</span></span><span class="world-meta"><span class="wpal">${p.name}</span><span class="wcount">${done}/${w.levels.length}</span><span class="world-stars">${starSvg(wstars > 0)}${wstars}</span></span></h2>
       <div class="level-grid">${cards}</div>
     </section>`;

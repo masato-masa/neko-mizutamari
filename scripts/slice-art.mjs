@@ -103,8 +103,7 @@ async function save(name, part, maxSide, square = 0) {
   const H = img.w / 2;
   const Q = (i) => [(i % 2) * H, Math.floor(i / 2) * H, H, H];
   await save('cat-umbrella', await cut(img, label, comps, Q(0), 'main'), 560);
-  await save('cat-splash', await cut(img, label, comps, Q(1), 'main'), 560);
-  await save('puddle', await cut(img, label, comps, Q(2), 'main'), 360);
+  // 右上（水しぶきの 猫）と 左下（水たまり）は 今の ルールでは 使わない
   // 右下は 散らばり: 大きい 順に 傘・長靴・葉 2・足あと 2
   const br = comps.filter((c) => inside(c, Q(3))).sort((a, b) => b.n - a.n);
   console.log('右下の 成分', br.map((c) => `${c.n}@${c.x0},${c.y0}`).join(' '));

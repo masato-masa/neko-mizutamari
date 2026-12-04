@@ -28,17 +28,16 @@ function openSheet(body: string, wire?: (root: HTMLElement, close: () => void) =
   wire?.(overlay, close);
 }
 
-export function openHelpSheet(line = false): void {
+export function openHelpSheet(): void {
   const cell = (svg: string, name: string, how: string): string => `<div class="lg-cell"><span class="lg-pic">${svg}</span><span class="lg-name">${name}</span><span class="lg-how">${how}</span></div>`;
-  const items = [cell(pieceSvg('clue'), '数字', 'にわの みずの 数'), cell(pieceSvg('puddle'), 'みず', 'みずたまり'), cell(pieceSvg('paw'), 'かわいた', '足あとの しるし')];
+  const items = [cell(pieceSvg('area'), '色の エリア', '数は 盤の 上の 一覧'), cell(pieceSvg('x'), '×', 'ねこは いない'), cell(pieceSvg('cat'), 'ねこ', 'ここに いる')];
   openSheet(
     `<h2 class="sheet-title">遊びかた</h2>
      <ul class="help-list">
-       <li>太い 線で 区切られた <b>にわ</b>。数字の 猫の にわには、その 数だけ <b>みずたまり</b>。</li>
-       <li>みずたまりは <b>たて・よこで ふれない</b>。</li>
-       <li>かわいた 地面は <b>ひとつに つながる</b>。</li>
-       ${line ? '<li><b>まっすぐな かわいた 道</b>は、にわを <b>3 つ つらぬけない</b>。</li>' : ''}
-       <li>「みず」で <b>タップ</b>。「かわいた」は しるし（<b>なぞれる</b>）。</li>
+       <li>盤は <b>色</b>で 分かれた エリア。エリアごとの <b>ねこの 数</b>は、盤の 上の 一覧に のっているよ。</li>
+       <li>ねこは <b>まわりの 8 マス</b>（ななめも）で <b>となりあわない</b>。</li>
+       <li><b>タップ</b>で ×（いない）→ ねこ → もどす。<b>なぞる</b>と × を まとめて つけられる。</li>
+       <li>ぜんぶの エリアの 数が ぴったり なら クリア。</li>
      </ul>
      ${demoSvg()}
      <div class="lg-grid" style="grid-template-columns:repeat(3, minmax(0, 1fr))">${items.join('')}</div>

@@ -53,10 +53,31 @@
   border-radius: 60% 60% 0 0 / 26% 26% 0 0;
   background: linear-gradient(#b9d88f, #93bd72);
 }
-.hero-puddle {
-  width: 72%;
+.hero-face {
+  width: 24%;
+  filter: drop-shadow(0 2px 3px rgb(60 40 20 / 0.2));
+  animation: peek 3.6s ease-in-out infinite;
+}
+.hero-face.f1 {
+  right: 4%;
+  bottom: 24%;
+}
+.hero-face.f2 {
+  right: 27%;
+  bottom: 31%;
+  width: 20%;
+  animation-delay: 1.2s;
+}
+.hero-face.f3 {
   right: 1%;
-  bottom: 4%;
+  bottom: 37%;
+  width: 17%;
+  animation-delay: 2.1s;
+}
+@keyframes peek {
+  50% {
+    translate: 0 -4px;
+  }
 }
 .hero-cat {
   height: 90%;
@@ -120,30 +141,6 @@
 @keyframes hero-paw {
   to {
     opacity: 0.9;
-  }
-}
-/* 水面の 波紋 */
-.hero-rip {
-  left: 46%;
-  bottom: 17%;
-  width: 26%;
-  height: 11%;
-  border: 2px solid #fff;
-  border-radius: 50%;
-  opacity: 0;
-  animation: hero-rip 3.4s ease-out infinite;
-}
-.hero-rip.r2 {
-  animation-delay: 1.7s;
-}
-@keyframes hero-rip {
-  from {
-    transform: scale(0.3);
-    opacity: 0.9;
-  }
-  to {
-    transform: scale(1.5);
-    opacity: 0;
   }
 }
 .home-buttons {
@@ -357,7 +354,7 @@
   .home-hero,
   .home-buttons,
   .world,
-  .hero-rip,
+  .hero-face,
   .hero-cat,
   .hero-leaf,
   .level-card.current {

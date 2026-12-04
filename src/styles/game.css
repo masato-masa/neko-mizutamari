@@ -69,14 +69,14 @@
   box-shadow: 0 0 0 3px #f3c55a, 0 6px 26px rgb(243 197 90 / 0.6);
 }
 
-/* ---- みずたまり・しるし ---- */
-.pc-in,
-.dry-in,
+/* ---- ねこ・× ---- */
+.ct-in,
+.x-in,
 .cat-in {
   transform-box: fill-box;
   transform-origin: 50% 55%;
 }
-.pc-in.pop {
+.ct-in.pop {
   animation: pop-in 0.55s var(--spring) both;
 }
 @keyframes pop-in {
@@ -85,10 +85,10 @@
     opacity: 0.4;
   }
 }
-.dry-in.pop {
-  animation: dry-in 0.4s var(--spring) both;
+.x-in.pop {
+  animation: x-in 0.4s var(--spring) both;
 }
-@keyframes dry-in {
+@keyframes x-in {
   from {
     transform: scale(0.3) rotate(-18deg);
     opacity: 0;
@@ -116,8 +116,8 @@
     opacity: 0;
   }
 }
-/* ルールに あわない みず: 赤みが ゆっくり 脈うつ */
-.pc-in.bad {
+/* ルールに あわない ねこ: 赤みが ゆっくり 脈うつ */
+.ct-in.bad {
   animation: warn 1.3s ease-in-out infinite;
 }
 @keyframes warn {
@@ -198,7 +198,7 @@
 }
 
 /* ---- クリアの 盤の 演出 ---- */
-/* 水面から ひろがる 波紋 */
+/* ねこから ひろがる 輪 */
 .win-ring {
   transform-box: fill-box;
   transform-origin: 50% 50%;
@@ -220,7 +220,7 @@
     opacity: 0;
   }
 }
-.pc-in.win {
+.ct-in.win {
   animation: hop 0.7s var(--wd, 0.4s) var(--spring) 1 both;
 }
 @keyframes hop {
@@ -266,7 +266,7 @@
   }
 }
 
-/* きらきら と しずく（盤の 上） */
+/* きらきら（盤の 上） */
 .spark {
   position: absolute;
   z-index: 12;
@@ -290,29 +290,18 @@
     opacity: 0;
   }
 }
-.drip {
-  position: absolute;
-  z-index: 12;
-  width: 8px;
-  height: 11px;
-  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
-  background: radial-gradient(circle at 35% 30%, #fff, var(--pw1) 40%, var(--pw2));
-  pointer-events: none;
-  animation: drip 1.1s var(--dd, 0.4s) cubic-bezier(0.25, 0.6, 0.5, 1) both;
+/* 一覧の 札から そのエリアを ふわっと 光らせる */
+.hl-cell {
+  animation: hl 1.1s ease-out both;
 }
-@keyframes drip {
-  from {
-    transform: translate(0, 0) scale(0.4);
+@keyframes hl {
+  0% {
     opacity: 0;
   }
-  15% {
-    opacity: 1;
+  18% {
+    opacity: 0.72;
   }
-  45% {
-    transform: translate(calc(var(--dx, 0px) * 0.6), var(--dy, -40px)) scale(1);
-  }
-  to {
-    transform: translate(var(--dx, 0px), calc(var(--dy, -40px) * -0.3)) scale(0.9);
+  100% {
     opacity: 0;
   }
 }
@@ -322,7 +311,7 @@
   flex: none;
   width: 100%;
   max-width: 560px;
-  height: 50px;
+  height: 40px;
   margin: 0;
   padding: 0 6px;
   display: flex;
@@ -364,7 +353,7 @@
     padding-bottom: calc(4px + env(safe-area-inset-bottom));
   }
   .msg {
-    height: 44px;
+    height: 38px;
     font-size: 12px;
   }
   .game-screen .tool {
@@ -384,60 +373,104 @@
   }
 }
 
-/* ---- ふたつの ふで（みず / かわいた） ---- */
-.mode {
-  position: relative;
+/* ---- 色ごとの ねこの かず（盤の 上の 一覧） ---- */
+.legend {
+  flex: none;
+  width: 100%;
+  max-width: 560px;
   display: flex;
-  gap: 0;
-  padding: 3px;
-  border-radius: 999px;
-  background: var(--surface);
-  box-shadow: var(--shadow-xs);
-}
-.mode::before {
-  /* すべる つまみ。バネで 動く */
-  content: '';
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  left: 3px;
-  width: var(--mw, 54px);
-  transform: translateX(var(--mx, 0px));
-  border-radius: 999px;
-  background: var(--accent);
-  transition: transform 0.45s var(--spring), width 0.3s var(--ease);
-  pointer-events: none;
-}
-.mode-btn {
-  position: relative;
-  z-index: 1;
-  min-width: 56px;
-  height: 40px;
-  padding: 0 11px 0 9px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--muted);
-  font: 700 14px/1 var(--font);
-  display: inline-flex;
-  align-items: center;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 4px;
+  padding: 0 4px;
+}
+.chip {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: 52px;
+  height: 27px;
+  padding: 0 4px 0 4px;
+  justify-content: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1.5px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--title);
+  font: 700 11px/1 var(--font);
   cursor: pointer;
-  transition: color 0.2s var(--ease);
+  box-shadow: var(--shadow-xs);
+  transition: background 0.2s var(--ease), border-color 0.2s var(--ease);
 }
-.mode-btn[aria-pressed='true'] {
-  color: var(--accent-ink);
+.chip-sw {
+  width: 19px;
+  height: 19px;
+  flex: none;
 }
-.mode-ico {
-  width: 20px;
-  height: 20px;
+.chip-cat {
+  width: 14px;
+  height: 14px;
   flex: none;
   object-fit: contain;
   pointer-events: none;
 }
-.mode-btn:not([aria-pressed='true']) .mode-ico {
-  opacity: 0.7;
+.chip-n {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.chip-n b {
+  font-size: 13px;
+  color: var(--title);
+}
+.chip-ok {
+  position: absolute;
+  right: -4px;
+  top: -6px;
+  width: 15px;
+  height: 15px;
+  padding: 2px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: #3fa66a;
+  box-shadow: 0 1px 2px rgb(30 60 40 / 0.3);
+  opacity: 0;
+  transform: scale(0.3);
+  transition: opacity 0.2s, transform 0.4s var(--spring);
+  pointer-events: none;
+}
+.chip.done {
+  border-color: #3fa66a;
+  background: #eaf7ef;
+}
+.chip.done .chip-ok {
+  opacity: 1;
+  transform: scale(1);
+}
+.chip.over {
+  border-color: #d12f3a;
+  background: #ffecee;
+}
+.chip.over .chip-n b {
+  color: #b3212d;
+}
+.chip.ping {
+  animation: chip-ping 0.6s var(--spring) both;
+}
+@keyframes chip-ping {
+  from {
+    transform: scale(0.84);
+  }
+}
+.chip.shake {
+  animation: cat-shake 0.36s ease-in-out both;
+}
+.chip:active {
+  transform: scale(0.94);
 }
 
 /* 2 行目の 進み具合 */
@@ -479,14 +512,6 @@
   margin-right: 5px;
   border-radius: 50%;
   background: var(--wdot);
-}
-@media (max-width: 360px) {
-  .mode-ico {
-    display: none;
-  }
-  .mode-btn {
-    padding: 0 11px;
-  }
 }
 @media (min-width: 400px) {
   .wname {
@@ -674,8 +699,8 @@
   .game-message,
   .overlay,
   .overlay .sheet,
-  .pc-in,
-  .dry-in,
+  .ct-in,
+  .x-in,
   .cat-in,
   .rp,
   .splash,
@@ -688,11 +713,15 @@
   .err-in,
   .err-ring,
   .tool.need,
+  .hl-cell,
+  .chip.ping,
+  .chip.shake,
   .spark {
     animation: none !important;
   }
   .stage,
-  .mode::before {
+  .chip,
+  .chip-ok {
     transition: none;
   }
 }

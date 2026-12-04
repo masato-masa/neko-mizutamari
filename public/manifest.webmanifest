@@ -1,6 +1,6 @@
 {
-  "name": "ねこのみずたまり",
-  "short_name": "みずたまり",
+  "name": "ねこのいろさがし",
+  "short_name": "いろさがし",
   "start_url": "/neko-mizutamari/",
   "scope": "/neko-mizutamari/",
   "display": "standalone",
@@ -26,7 +26,7 @@
     }
   ],
   "id": "/neko-mizutamari/",
-  "description": "数字の猫の部屋ごとに水たまりを並べるパズル。手筋が順に登場。全 40 面。",
+  "description": "色で分かれたエリアごとに、決まった数の猫を見つけるパズル。手筋が順に登場。全 40 面。",
   "lang": "ja",
   "categories": [
     "games",

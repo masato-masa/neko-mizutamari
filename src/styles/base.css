@@ -1,24 +1,17 @@
 /* 共通のクロームは shared/ にある（出どころは shared-ui）。ここはこのゲームの色と外枠。
-   世界観 = 雨上がりの庭。ワールドごとの色は art.ts の PALETTES が :root に書く（--g1 など）。下は W1 の既定値。 */
+   世界観 = 雨上がりの庭で ねこさがし。ワールドごとの色は art.ts の PALETTES が :root に書く（--g1 など）。下は W1 の既定値。 */
 @import './shared/tokens.css';
 @import './shared/chrome.css';
 
 :root {
   --hint: #ff9d2e;
   --star: #f3c55a;
-  --g1: #f6f3d6;
-  --g2: #ecf1d2;
-  --g3: #f2efd0;
   --joint: #d9dcb4;
   --edge: #4d7a40;
   --edge-hi: #8cbc6c;
   --frame-a: #6d9c54;
   --frame-b: #4a7a3e;
   --tint: #edf4e0;
-  --paw: #9aa77a;
-  --pw1: #c4ecfb;
-  --pw2: #4b9fcf;
-  --refl: #e8f8ff;
   --sky1: #dff3ff;
   --sky2: #fdf7dc;
   --wdot: #7fb35f;

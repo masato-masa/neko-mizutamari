@@ -11,14 +11,16 @@ import { PLAN } from './plan.ts';
 import { hardOf } from './hard.ts';
 import { attempt, why } from './attempt.ts';
 
-const SEED = 20261130;
+const SEED = 20261204;
+const NEWT_W = 30; // その ワールドの 新手筋を 使わない 面（2〜5 面目）の 重み
 const ODDS_W = 8; // 前の 面より でたらめ成功率が 下がる 分の 重み
 const T_W = 0.7; // ねらいの 成功率との ずれ
-const H_W = 1.2; // ねらいの 難しさ（面 0〜39 で 等比に ふえる）との ずれ（log）
+const H_W = 2.5; // ねらいの 難しさ（面 0〜39 で 等比に ふえる）との ずれ（log）
 const GROW = 1.15; // 同じ ワールドの 中で、前の 面より これだけ 難しく したい（重み。条件では ない）
 const STEEP = 1.45; // これより 上がる 急な 山は 避ける（重み）
-const BIG_W = 10; // 3 マス以上の にわの 割合が ねらい（BIG_T）に 足りない 分の 重み（条件では ない）
-const BIG_T = 0.55;
+const BIG_W = 6; // 3 マス以上の エリアの 割合が ねらい（BIG_T）に 足りない 分の 重み（条件では ない）
+const BIG_T = 0.6;
+const ZERO_W = 1.5; // ねこ 0 ひきの エリア 1 つごとの 重み（なるべく 避ける。条件では ない）
 const bigOf = (d: LevelDef): number => {
   const sz = new Array<number>(d.k.length).fill(0);
   for (const r of d.rm) sz[r]!++;
@@ -44,7 +46,7 @@ function pool(w: number, only = -1): Cand[][] {
     const seen = new Set<string>();
     let tries = 0;
     const t0 = Date.now();
-    const K = pl.Kface?.[j] ?? pl.K;
+    const K = pl.K;
     while (cands.length < K && tries < pl.tries) {
       tries++;
       let a: ReturnType<typeof attempt> = null;
@@ -60,7 +62,7 @@ function pool(w: number, only = -1): Cand[][] {
       cands.push({ def: a.def, hard: hardOf(a.def), odds: a.odds });
     }
     if (!cands.length) throw new Error(`W${w + 1}-${j + 1} が 作れない ${JSON.stringify(why)}`);
-    console.log(`W${w + 1}-${j + 1} ${pl.sizes[j]!.join('x')} 候補=${cands.length} tries=${tries} ${(Date.now() - t0) / 1000}s 成功率 ${Math.min(...cands.map((c) => c.odds)).toFixed(1)}〜${Math.max(...cands.map((c) => c.odds)).toFixed(1)} 難 ${Math.min(...cands.map((c) => c.hard)).toFixed(0)}〜${Math.max(...cands.map((c) => c.hard)).toFixed(0)}`);
+    console.log(`W${w + 1}-${j + 1} ${`${pl.sizes[j]}x${pl.sizes[j]}`} 候補=${cands.length} tries=${tries} ${(Date.now() - t0) / 1000}s 成功率 ${Math.min(...cands.map((c) => c.odds)).toFixed(1)}〜${Math.max(...cands.map((c) => c.odds)).toFixed(1)} 難 ${Math.min(...cands.map((c) => c.hard)).toFixed(0)}〜${Math.max(...cands.map((c) => c.hard)).toFixed(0)}`);
     out.push(cands);
   }
   return out;
@@ -84,13 +86,13 @@ function combine(): void {
   const h0 = Math.max(0.8, med(lv[0]!.map((c) => c.hard)));
   const h1 = med(lv[39]!.map((c) => c.hard));
   const hardT = (t: number): number => h0 * Math.pow(h1 / h0, t / 39);
-  const need0 = (t: number): number | undefined => PLAN[Math.floor(t / 5)]!.need[0];
+  const need0 = (t: number): number | undefined => PLAN[Math.floor(t / 5)]!.need[0] ?? PLAN[Math.floor(t / 5)]!.prefer;
   const unary = (t: number, c: Cand): number => {
     const j = t % 5;
     let u = T_W * Math.abs(c.odds - oddsT(t)) + H_W * Math.abs(Math.log(Math.max(0.5, c.hard) / hardT(t)));
-    u += BIG_W * Math.max(0, BIG_T - bigOf(c.def));
+    u += BIG_W * Math.max(0, BIG_T - bigOf(c.def)) + ZERO_W * c.def.k.filter((x) => x === 0).length;
     const nd = need0(t);
-    if (j > 0 && nd !== undefined && !c.def.use.includes(nd)) u += 1.5;
+    if (j > 0 && nd !== undefined && !c.def.use.includes(nd)) u += NEWT_W;
     return u;
   };
   const trans = (t: number, a: Cand, b: Cand): number => {
@@ -156,8 +158,8 @@ function combine(): void {
         const h = hintFor(p, val, d.sol, allow);
         if (h.kind === 'done') break;
         if (h.kind !== 'move' || h.rule < 0) return true;
-        for (const x of h.black) val[x] = 2;
-        for (const x of h.white) val[x] = 1;
+        for (const x of h.cats) val[x] = 2;
+        for (const x of h.nots) val[x] = 1;
       }
     }
     return false;
@@ -184,7 +186,7 @@ function combine(): void {
   for (const c of pick) {
     const sols = solveAll(puzOf(c.def), 2);
     if (sols.length !== 1 || sols[0] !== c.def.sol) throw new Error(`${c.def.id} 解が ${sols.length} 個`);
-    console.log(`${c.def.id} ${c.def.w}x${c.def.h} にわ=${c.def.k.length} 数字=${c.def.k.filter((x) => x >= 0).length} 難=${c.hard.toFixed(1)} 成功率=${c.odds.toFixed(2)} 3マス以上=${(bigOf(c.def) * 100).toFixed(0)}% ${c.def.use.map((r) => RULE_BY_ID[r]!.name).join(',')}`);
+    console.log(`${c.def.id} ${c.def.w}x${c.def.h} エリア=${c.def.k.length} ねこ=${c.def.k.reduce((a, b) => a + b, 0)} ゼロ=${c.def.k.filter((x) => x === 0).length} 難=${c.hard.toFixed(1)} 成功率=${c.odds.toFixed(2)} 3マス以上=${(bigOf(c.def) * 100).toFixed(0)}% ${c.def.use.map((r) => RULE_BY_ID[r]!.name).join(',')}`);
   }
   writeFileSync(here('../src/levels.json'), JSON.stringify(out));
   console.log('combined');

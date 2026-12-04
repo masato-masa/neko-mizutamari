@@ -1,7 +1,7 @@
 {
   "name": "neko-mizutamari",
   "version": "0.1.0",
-  "description": "ねこのみずたまり — 部屋ごとの数だけ水たまりを並べ、かわいた道をつなぐパズル（全 40 面）",
+  "description": "ねこのいろさがし — 色のエリアごとの数だけ、ねこが隣り合わないように置くパズル（全 40 面）",
   "type": "module",
   "private": true,
   "scripts": {

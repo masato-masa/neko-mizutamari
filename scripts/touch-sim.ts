@@ -1,7 +1,7 @@
 // タッチ判定（src/ui/touch.ts）を 画面なしで 大量に 測る（常設）。  npm run touchsim
 // ぶれモデル（仮定）: 狙いの ずれ z0 ~ N(0, σ²)、そのあと 6 歩で AR(1)（ρ=0.8、定常 σ）に ゆれて 離す。
-//   タップ（みず）: マスの まんなかを 狙って タップ → そのマスだけが みずに なったか（誤爆 = 別の マスが 変わった、不発 = 何も 変わらない）
-//   ドラッグ（かわいたの しるし）: 同じ 行の 4 マスを 左から 右へ なぞる → ちょうど その 4 マスだけが 塗られたか
+//   タップ（みず）: マスの まんなかを 狙って タップ → そのマスだけが ×に なったか（誤爆 = 別の マスが 変わった、不発 = 何も 変わらない）
+//   ドラッグ（×）: 同じ 行の 4 マスを 左から 右へ なぞる → ちょうど その 4 マスだけが 塗られたか
 // 素朴な 方式（?naive 相当）と 今の 方式を 同じ 乱数で くらべる。
 import { Stroke, TUNES, type Env } from '../src/ui/touch.ts';
 
@@ -22,7 +22,7 @@ function run(tuneName: string, sigma: number, kind: 'tap' | 'drag', n: number, t
     const st = new Int8Array(n * n);
     const fixed = new Uint8Array(n * n);
     for (let i = 0; i < n * n; i++) fixed[i] = 0; // どの マスも さわれる
-    const env: Env = { t, w: n, h: n, brush: kind === 'tap' ? 2 : 1, editable: (i) => !fixed[i],  get: (i) => st[i]!, set: (i, v) => void (st[i] = v), tune: { ...TUNES[tuneName.split('+')[0]!]!, ...(process.env.TUNE ? JSON.parse(process.env.TUNE) : {}), ...(tuneName.includes('+') ? JSON.parse(tuneName.split('+')[1]!) : {}) } };
+    const env: Env = { t, w: n, h: n, brush: 1, editable: (i) => !fixed[i],  get: (i) => st[i]!, set: (i, v) => void (st[i] = v), tune: { ...TUNES[tuneName.split('+')[0]!]!, ...(process.env.TUNE ? JSON.parse(process.env.TUNE) : {}), ...(tuneName.includes('+') ? JSON.parse(tuneName.split('+')[1]!) : {}) } };
     const rho = 0.8;
     const k = Math.sqrt(1 - rho * rho);
     let zx = gauss(r) * sigma;
@@ -60,7 +60,7 @@ function run(tuneName: string, sigma: number, kind: 'tap' | 'drag', n: number, t
       s.move(last[0], last[1]);
     }
     const tap = s.up(last[0], last[1]);
-    const bv = kind === 'tap' ? 2 : 1;
+    const bv = 1; // タップは 1 回目で ×（なし→×→ねこ の 1 段目）、なぞりも ×
     if (tap >= 0) st[tap] = st[tap] === bv ? 0 : bv;
     const got = Array.from(st, (v, i) => (v === bv ? i : -1)).filter((i) => i >= 0);
     if (got.length === want.length && got.every((v, q) => v === want[q])) res.ok++;

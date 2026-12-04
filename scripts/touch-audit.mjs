@@ -2,8 +2,8 @@
 //   node scripts/touch-audit.mjs <url> [面] [回数]   例: node scripts/touch-audit.mjs http://localhost:5427 8-3 200
 //   NAIVE=1 を つけると ?naive（最初の 素朴な 方式）を 測る。
 // ぶれモデル（仮定）: 狙いの ずれ z0 ~ N(0, σ²)、そのあと 6 歩で AR(1)（ρ=0.8、定常 σ）に ゆれて 離す。
-//   タップ（みず）: マスの まんなかを 狙って タップ → そのマスだけが みずたまりに なったか
-//   ドラッグ（かわいたの しるし）: 同じ 行の 4 マスを なぞる → ちょうど その 4 マスだけが しるしに なったか
+//   タップ: マスの まんなかを 狙って タップ → そのマスだけが ×に なったか
+//   ドラッグ: 同じ 行の 4 マスを なぞる → ちょうど その 4 マスだけが ×に なったか
 import { launch } from './pw.mjs';
 import { readFileSync } from 'node:fs';
 const [url = 'http://localhost:5427', id = '8-3', count = '200'] = process.argv.slice(2);
@@ -18,7 +18,7 @@ const b = await launch();
 const ctx = await b.newContext({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
 const pg = await ctx.newPage();
 await pg.goto(`${url}/?${q}#/`);
-await pg.evaluate(() => { const d = {}; for (let w = 1; w <= 8; w++) for (let l = 1; l <= 5; l++) d[`${w}-${l}`] = { stars: 1 }; localStorage.setItem('mizutamari:v1', JSON.stringify(d)); localStorage.removeItem('mizutamari:save:v2'); });
+await pg.evaluate(() => { const d = {}; for (let w = 1; w <= 8; w++) for (let l = 1; l <= 5; l++) d[`${w}-${l}`] = { stars: 1 }; localStorage.setItem('mizutamari:v3', JSON.stringify(d)); localStorage.removeItem('mizutamari:save:v3'); });
 await pg.goto(`${url}/?${q}#/play/${id}`);
 await pg.reload();
 await pg.waitForSelector('.board');
@@ -29,7 +29,7 @@ const geo = await pg.evaluate(() => { const bd = document.querySelector('.board'
 const { w: n, h, t } = geo;
 const free = () => true;
 const centre = (i) => [geo.x + ((i % n) + 0.5) * t, geo.y + (Math.floor(i / n) + 0.5) * t];
-const state = () => pg.evaluate(() => ({ boat: [...document.querySelectorAll('[data-role=puddle]')].map((e) => +e.dataset.cell).sort((a, b) => a - b), water: [...document.querySelectorAll('[data-role=dry]')].map((e) => +e.dataset.cell).sort((a, b) => a - b) }));
+const state = () => pg.evaluate(() => ({ boat: [...document.querySelectorAll('[data-role=cat]')].map((e) => +e.dataset.cell).sort((a, b) => a - b), water: [...document.querySelectorAll('[data-role=x]')].map((e) => +e.dataset.cell).sort((a, b) => a - b) }));
 const undo = async () => { await pg.evaluate(() => { const e = document.querySelector('.undo-btn'); if (!e.disabled) e.click(); }); };
 const gesture = async (pts, sigma, r) => {
   const rho = 0.8, k = Math.sqrt(1 - rho * rho);
@@ -50,7 +50,7 @@ for (const sigma of SIGMAS) {
     await gesture([[mx, my], ...Array(6).fill([mx, my])], sigma, r);
     await pg.waitForTimeout(6);
     const s = await state();
-    if (s.boat.length === 1 && s.boat[0] === tg && !s.water.length) ok++; else if (!s.boat.length && !s.water.length) none++; else wrong++;
+    if (s.water.length === 1 && s.water[0] === tg && !s.boat.length) ok++; else if (!s.boat.length && !s.water.length) none++; else wrong++;
     await undo();
     await pg.waitForTimeout(4);
   }
@@ -58,7 +58,6 @@ for (const sigma of SIGMAS) {
 }
 const runs = [];
 for (let r0 = 0; r0 < h; r0++) for (let c0 = 0; c0 + 3 < n; c0++) runs.push([r0, c0]);
-await pg.click('.mode-btn[data-brush="1"]');
 for (const sigma of SIGMAS) {
   const r = mulberry(99 + sigma);
   let ok = 0, bad = 0;
