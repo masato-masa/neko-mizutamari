@@ -44,15 +44,3 @@ body {
   overflow: hidden;
 }
 
-/* 星（SVG） */
-.star-svg {
-  width: 1em;
-  height: 1em;
-  display: inline-block;
-  vertical-align: -0.12em;
-  filter: drop-shadow(0 1px 0 rgb(180 120 20 / 0.18));
-}
-.star-svg:not(.on) {
-  filter: none;
-}
-

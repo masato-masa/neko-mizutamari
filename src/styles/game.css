@@ -613,25 +613,15 @@
   font-weight: 700;
   color: var(--title);
 }
-.message-stars {
-  margin: 2px 0;
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  font-size: 2.3rem;
-  line-height: 1;
+.message-rank {
+  margin: -8px 0 12px;
+  color: var(--muted);
+  font-size: 13px;
 }
-.message-stars .star-svg {
-  animation: star-in 0.7s var(--sd, 0.4s) var(--spring) both;
-}
-.message-stars .star-svg.on {
-  filter: drop-shadow(0 0 5px rgb(255 205 70 / 0.7));
-}
-@keyframes star-in {
-  from {
-    transform: scale(0) rotate(-40deg);
-    opacity: 0;
-  }
+.message-rank.up {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--title);
 }
 .message-trail {
   display: flex;
@@ -692,7 +682,6 @@
 @media (prefers-reduced-motion: reduce) {
   .message-card,
   .msg-cat,
-  .message-stars .star-svg,
   .message-trail img,
   .ca-item,
   .game-message,

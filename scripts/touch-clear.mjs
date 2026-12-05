@@ -13,7 +13,7 @@ const pg = await ctx.newPage();
 const errors = [];
 pg.on('pageerror', (e) => errors.push(String(e)));
 await pg.goto(`${url}/?mute#/`);
-await pg.evaluate(() => { const d = {}; for (let w = 1; w <= 10; w++) for (let l = 1; l <= 10; l++) d[`${w}-${l}`] = { stars: 1 }; localStorage.setItem('mizutamari:v4', JSON.stringify(d)); localStorage.removeItem('mizutamari:save:v4'); });
+await pg.evaluate(() => { const d = {}; for (let w = 1; w <= 10; w++) for (let l = 1; l <= 10; l++) d[`${w}-${l}`] = { cleared: true }; localStorage.setItem('mizutamari:v4', JSON.stringify(d)); localStorage.removeItem('mizutamari:save:v4'); });
 let pass = 0;
 for (const id of ids) {
   const l = levels[id];
@@ -30,7 +30,7 @@ for (const id of ids) {
   }
   await pg.waitForSelector('.game-message:not([hidden])', { timeout: 6000 }).catch(() => {});
   const done = await pg.evaluate(() => !document.querySelector('.game-message').hidden);
-  const stars = await pg.evaluate(() => document.querySelector('.message-stars')?.textContent ?? '');
+  const stars = await pg.evaluate(() => document.querySelector('.message-rank')?.textContent ?? '');
   if (done) pass++;
   console.log(`${id} ${done ? 'クリア' : '×未クリア'} ${stars} ${Date.now() - t0}ms 盤幅${Math.round(g.w)}/${g.vw}`);
 }

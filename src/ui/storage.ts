@@ -1,15 +1,15 @@
 import { ALL_LEVELS } from '../levels.ts';
 
 
-// 他のゲームと被らない接頭辞（mizutamari:）。クリア・★は面の番号（1-1〜10-10）に付く。
+// 他のゲームと被らない接頭辞（mizutamari:）。クリアは面の番号（1-1〜10-10）に付く。ヒントの数は記録に影響しない（にゃんどくと同じ。クリア画面に出すだけ）。
 // 途中のようす（KEY_SAVE）は マスの状態（マスごとに 1 文字: 0 まだ / 1 ×（ねこなし）/ 2 ねこ）と 使ったヒントの数。
 // v3 = ねこのいろさがし（2026-12-04 ルールを 作り直した）。前の みずたまり 版の 記録・途中保存は 読みすてる（★も リセット）。
 // v4 = 100 面に 作り直した（2026-12-05）。面の 中身が 変わるので v3 の 記録・途中保存は 読みすてる。
 const KEY = 'mizutamari:v4';
 const KEY_SAVE = 'mizutamari:save:v4';
 const KEY_OLD: string[] = ['mizutamari:v1', 'mizutamari:save:v1', 'mizutamari:save:v2', 'mizutamari:v3', 'mizutamari:save:v3']; // ルールを 作り直したら v を 上げて ここへ 古い キーを 足す
-export const starsOf = (hints: number): 1 | 2 | 3 => (hints === 0 ? 3 : hints <= 2 ? 2 : 1);
-type Rec = { stars: 1 | 2 | 3 };
+// 旧版は { stars } を持っていたが、クリアしたかどうかだけ使う（古い記録もそのまま読める）。
+type Rec = { cleared: true };
 /** 途中のようす。s = マスの状態、h = ここまでに 見たヒントの数 */
 export interface Saved {
   s: string;
@@ -62,21 +62,16 @@ export class Progress {
   isCleared(id: string): boolean {
     return !!this.data[id];
   }
-  stars(id: string): number {
-    return this.data[id]?.stars ?? 0;
-  }
   isUnlocked(id: string): boolean {
     const i = ALL_LEVELS.findIndex((l) => l.id === id);
     if (i < 0) return false;
     return i === 0 || this.isCleared(ALL_LEVELS[i - 1]!.id);
   }
-  /** クリアを記録する。★ は多いほうを残す。 */
-  record(id: string, hints: number): number {
-    const s = starsOf(hints);
-    this.data[id] = { stars: Math.max(s, this.data[id]?.stars ?? 0) as 1 | 2 | 3 };
+  /** クリアを記録する。 */
+  record(id: string): void {
+    this.data[id] = { cleared: true };
     this.save();
     this.dropSave(id);
-    return s;
   }
   total(): number {
     return ALL_LEVELS.reduce((n, l) => n + (this.isCleared(l.id) ? 1 : 0), 0);
@@ -85,7 +80,7 @@ export class Progress {
     return (ALL_LEVELS.find((l) => !this.isCleared(l.id)) ?? ALL_LEVELS[ALL_LEVELS.length - 1]!).id;
   }
   unlockAll(): void {
-    for (const l of ALL_LEVELS) if (!this.isCleared(l.id)) this.data[l.id] = { stars: 1 };
+    for (const l of ALL_LEVELS) if (!this.isCleared(l.id)) this.data[l.id] = { cleared: true };
     this.save();
   }
   clear(): void {
@@ -118,5 +113,11 @@ export const settings = {
   },
   setSfx(v: boolean): void {
     kv.set('mizutamari:sfx', v ? '1' : '0');
+  },
+  bgm(): boolean {
+    return kv.get('mizutamari:bgm') !== '0';
+  },
+  setBgm(v: boolean): void {
+    kv.set('mizutamari:bgm', v ? '1' : '0');
   },
 };

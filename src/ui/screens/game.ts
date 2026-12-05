@@ -1,7 +1,7 @@
 import { COLORS, colorOfCount } from '../../colors.ts';
 import { getLevel, nextLevelId, worldIndexOf, ALL_LEVELS } from '../../levels.ts';
 import { R, catCounts, errorsOf, hintFor, isSolved, levelAllow, puzOf, tipFor, type Errs, type Hint } from '../../logic.ts';
-import { applyPalette, artImg, artUrl, catCell, clearHtml, faceOf, pawCell, pawSvg, starSvg, swatchSvg, xCell } from '../art.ts';
+import { applyPalette, artImg, artUrl, catCell, clearHtml, faceOf, pawCell, pawSvg, swatchSvg, xCell } from '../art.ts';
 import { iconBack, iconGear, iconHelp, iconHint, iconReset, iconUndo } from '../icons.ts';
 import { openHelpSheet, openSettingsSheet } from '../sheets.ts';
 import { sfx } from '../sfx.ts';
@@ -11,7 +11,13 @@ import type { Deps } from '../types.ts';
 
 /** 画面の見出し用: 全ステージを通した番号（1 始まり） */
 const stageNo = (id: string): number => ALL_LEVELS.findIndex((l) => l.id === id) + 1;
-const stars = (n: number): string => [0, 1, 2].map((i) => starSvg(i < n, i < n ? '' : 'off').replace('<svg ', `<svg style="--sd:${0.45 + i * 0.28}s" `)).join('');
+/** ねこ段（にゃんどくと同じ: 10 面ごとに 1 段上がる。進み具合の節目をクリア画面で見せる） */
+const RANK_SPAN = 10;
+const rankText = (no: number): string => {
+  const rank = Math.floor(no / RANK_SPAN) + 1;
+  const into = no % RANK_SPAN;
+  return into === 0 ? `ねこ段 ${rank} に上がった！` : `ねこ段 ${rank} · 次の段まであと ${RANK_SPAN - into} 面`;
+};
 const reduced = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const MAX_T = 64; // 1 マスの最大（px）
@@ -111,9 +117,9 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
         <div class="sheet message-card">
           ${clearHtml()}
           <p class="message-title">クリア！</p>
-          <p class="message-stars"></p>
           <p class="message-trail" aria-hidden="true">${[0, 1, 2, 3, 4].map((i) => artImg(i % 2 ? 'paw2' : 'paw1', '', `--pd:${0.9 + i * 0.12}s`)).join('')}</p>
           <p class="message-sub"></p>
+          <p class="message-rank"></p>
           <div class="message-buttons">
             <button class="sheet-btn next-btn" type="button">つぎへ</button>
             <button class="sheet-btn quiet go-home" type="button">ホームへ</button>
@@ -305,7 +311,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     clearHint();
     window.clearTimeout(noteTimer);
     setMsg('');
-    const stn = deps.store.record(level.id, hintsUsed);
+    deps.store.record(level.id);
     refresh();
     board.classList.add('solved');
     root.classList.add('is-cleared');
@@ -344,7 +350,10 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     srEl.textContent = '猫を全部見つけたよ';
     overlayTimer = window.setTimeout(() => {
       if (disposed) return;
-      q('.message-stars').innerHTML = stars(stn);
+      const no = stageNo(level.id);
+      const rk = q('.message-rank');
+      rk.textContent = rankText(no);
+      rk.classList.toggle('up', no % RANK_SPAN === 0);
       q('.message-sub').textContent = `ステージ ${ALL_LEVELS.findIndex((l) => l.id === level.id) + 1} 突破${hintsUsed ? ` · ヒント ${hintsUsed} 回` : ''}`;
       q('.game-message').hidden = false;
     }, noMotion ? 300 : 1500);
@@ -543,7 +552,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     if (hh.nots.length) parts.push(`${listCells(hh.nots)}は猫なし（×）`);
     return hh.rule < 0 ? hh.text : `${parts.join('、')} ― ${hh.name}`;
   };
-  // ヒントは 2 段。1 回目 = 手筋の 名前と 見る 範囲、もう 1 回 おすと 答えの マスと わけ。2 段目は ヒントの 数に 数えない（★に ひびかない）。
+  // ヒントは 2 段。1 回目 = 手筋の 名前と 見る 範囲、もう 1 回 おすと 答えの マスと わけ。2 段目は ヒントの 数に 数えない（ヒントの 数に 数えない）。
   const doHint = (): void => {
     if (cleared) return;
     if (curHint && curHint.kind === 'move' && hintStage === 1) {
@@ -561,7 +570,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     hintsUsed++;
     curHint = hh;
     hintStage = hh.kind === 'move' && hh.rule >= 0 && hh.cells.length ? 1 : 2;
-    if (hh.kind === 'move') setMsg(hintStage === 1 ? `手筋「${hh.name}」― ${lookText(hh)}。もう一度で答え（★はそのまま）` : answerText(hh), true);
+    if (hh.kind === 'move') setMsg(hintStage === 1 ? `手筋「${hh.name}」― ${lookText(hh)}。もう一度で答え` : answerText(hh), true);
     else setMsg(hh.text, true);
     drawHint();
     persist();

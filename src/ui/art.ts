@@ -65,8 +65,7 @@ export const faceOf = (variant: number): ArtName => FACES[((variant % 6) + 6) % 
 // ---------------------------------------------------------------- 共通の 定義（画面に 1 つ。枠・星の 色だけ）
 export function defsInner(): string {
   return (
-    `<linearGradient id="mz-star" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#ffe98a"/><stop offset="1" stop-color="#f2b02a"/></linearGradient>` +
-    `<linearGradient id="mz-frame" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--frame-a,#6d9c54)"/><stop offset="1" style="stop-color:var(--frame-b,#4a7a3e)"/></linearGradient>` +
+        `<linearGradient id="mz-frame" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--frame-a,#6d9c54)"/><stop offset="1" style="stop-color:var(--frame-b,#4a7a3e)"/></linearGradient>` +
     `<linearGradient id="mz-vig" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.28"/><stop offset="0.5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#3a2a10" stop-opacity="0.08"/></linearGradient>`
   );
 }
@@ -106,11 +105,6 @@ export function pawCell(t: number, seed = 0, opacity = 0.92): string {
   const s = t * 0.68;
   const rot = jit(seed, 5) * 18;
   return `<g transform="rotate(${f2(rot)} ${f2(t / 2)} ${f2(t / 2)})" opacity="${opacity}">${img(seed % 2 ? 'paw2' : 'paw1', (t - s) / 2, (t - s) / 2, s, s)}</g>`;
-}
-
-/** 星（SVG）。on = ひかる */
-export function starSvg(on: boolean, cls = ''): string {
-  return `<svg viewBox="0 0 24 24" class="star-svg ${cls}${on ? ' on' : ''}" aria-hidden="true"><path d="M12 2.6l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.1 1.2-6.4L2.8 9.3l6.4-.8z" fill="${on ? 'url(#mz-star)' : '#e9dfd6'}" stroke="${on ? '#d9971a' : '#d6cabf'}" stroke-width="1.2" stroke-linejoin="round" /></svg>`;
 }
 
 /** HTML の 画像（ホーム・クリア・一覧の 絵） */
