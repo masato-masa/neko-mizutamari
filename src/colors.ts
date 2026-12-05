@@ -11,14 +11,14 @@ export const COUNT_COLOR = [11, 0, 7, 2, 4, 8];
 export const colorOfCount = (n: number): number => COUNT_COLOR[Math.min(Math.max(n, 0), COUNT_COLOR.length - 1)]!;
 
 export const COLORS: RegColor[] = [
-  { name: 'あか', hex: '#f3a0a0', mark: 'circle' },
-  { name: 'だいだい', hex: '#f6bb7e', mark: 'triangle' },
+  { name: '赤', hex: '#f3a0a0', mark: 'circle' },
+  { name: 'オレンジ', hex: '#f6bb7e', mark: 'triangle' },
   { name: 'きいろ', hex: '#f4e27a', mark: 'square' },
   { name: 'きみどり', hex: '#c8e47c', mark: 'diamond' },
   { name: 'みどり', hex: '#86d49a', mark: 'star' },
   { name: 'みずいろ', hex: '#84d6d9', mark: 'plus' },
   { name: 'そらいろ', hex: '#8cc5f2', mark: 'pentagon' },
-  { name: 'あお', hex: '#8f9bf5', mark: 'hexagon' },
+  { name: '青', hex: '#8f9bf5', mark: 'hexagon' },
   { name: 'むらさき', hex: '#cf9cf0', mark: 'tridown' },
   { name: 'もも', hex: '#f3a3d6', mark: 'ring' },
   { name: 'ちゃいろ', hex: '#d0ad8a', mark: 'bars' },

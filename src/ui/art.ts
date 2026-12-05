@@ -20,14 +20,14 @@ export interface Palette {
 }
 // ワールド（W1〜W8）の 世界観。盤の 色は エリアの 色が 主役なので、枠・境目だけが ワールドで かわる。
 export const PALETTES: Palette[] = [
-  { name: 'あさの にわ', joint: '#ffffff', edge: '#4d7a40', hi: '#8cbc6c', frameA: '#6d9c54', frameB: '#4a7a3e', tint: '#edf4e0', stone: false, sky1: '#dff3ff', sky2: '#fdf7dc', dot: '#7fb35f' },
-  { name: 'こもれびの にわ', joint: '#ffffff', edge: '#7c8c34', hi: '#bccb5a', frameA: '#a6b255', frameB: '#7c8c34', tint: '#f8f3d9', stone: false, sky1: '#fff3c4', sky2: '#fbfae8', dot: '#d9c54e' },
-  { name: 'いしだたみの にわ', joint: '#ffffff', edge: '#797266', hi: '#b8b0a2', frameA: '#9b9588', frameB: '#6c665b', tint: '#eeece6', stone: true, sky1: '#e3ecf2', sky2: '#f6f3ea', dot: '#a7a091' },
-  { name: 'つゆの にわ', joint: '#ffffff', edge: '#3d7b70', hi: '#76b9a8', frameA: '#5a9b8d', frameB: '#3d7b70', tint: '#e6f3ee', stone: false, sky1: '#d5f1ee', sky2: '#f1fbf6', dot: '#5fb3a2' },
-  { name: 'ゆうやけの にわ', joint: '#ffffff', edge: '#8f563e', hi: '#d69b7b', frameA: '#b7724f', frameB: '#88503a', tint: '#fbeadc', stone: true, sky1: '#ffd9b3', sky2: '#fff0e0', dot: '#f0a26a' },
-  { name: 'あじさいの にわ', joint: '#ffffff', edge: '#5d5a9e', hi: '#9d98d8', frameA: '#7f7bbe', frameB: '#59549a', tint: '#eeebf7', stone: false, sky1: '#dedcf5', sky2: '#f3effa', dot: '#8e8ad2' },
-  { name: 'つきよの にわ', joint: '#ffffff', edge: '#3d5478', hi: '#7f9cc6', frameA: '#586f98', frameB: '#364b6d', tint: '#e2e8f3', stone: true, sky1: '#cdd9ee', sky2: '#eef1f9', dot: '#6a86b8' },
-  { name: 'にじの にわ', joint: '#ffffff', edge: '#9b5588', hi: '#e8a0c6', frameA: '#c978ae', frameB: '#96507f', tint: '#fbeff3', stone: false, sky1: '#e6f1ff', sky2: '#fff2f6', dot: '#e688b8' },
+  { name: 'あさのにわ', joint: '#ffffff', edge: '#4d7a40', hi: '#8cbc6c', frameA: '#6d9c54', frameB: '#4a7a3e', tint: '#edf4e0', stone: false, sky1: '#dff3ff', sky2: '#fdf7dc', dot: '#7fb35f' },
+  { name: 'こもれびのにわ', joint: '#ffffff', edge: '#7c8c34', hi: '#bccb5a', frameA: '#a6b255', frameB: '#7c8c34', tint: '#f8f3d9', stone: false, sky1: '#fff3c4', sky2: '#fbfae8', dot: '#d9c54e' },
+  { name: 'いしだたみのにわ', joint: '#ffffff', edge: '#797266', hi: '#b8b0a2', frameA: '#9b9588', frameB: '#6c665b', tint: '#eeece6', stone: true, sky1: '#e3ecf2', sky2: '#f6f3ea', dot: '#a7a091' },
+  { name: 'つゆのにわ', joint: '#ffffff', edge: '#3d7b70', hi: '#76b9a8', frameA: '#5a9b8d', frameB: '#3d7b70', tint: '#e6f3ee', stone: false, sky1: '#d5f1ee', sky2: '#f1fbf6', dot: '#5fb3a2' },
+  { name: 'ゆうやけのにわ', joint: '#ffffff', edge: '#8f563e', hi: '#d69b7b', frameA: '#b7724f', frameB: '#88503a', tint: '#fbeadc', stone: true, sky1: '#ffd9b3', sky2: '#fff0e0', dot: '#f0a26a' },
+  { name: 'あじさいのにわ', joint: '#ffffff', edge: '#5d5a9e', hi: '#9d98d8', frameA: '#7f7bbe', frameB: '#59549a', tint: '#eeebf7', stone: false, sky1: '#dedcf5', sky2: '#f3effa', dot: '#8e8ad2' },
+  { name: 'つきよのにわ', joint: '#ffffff', edge: '#3d5478', hi: '#7f9cc6', frameA: '#586f98', frameB: '#364b6d', tint: '#e2e8f3', stone: true, sky1: '#cdd9ee', sky2: '#eef1f9', dot: '#6a86b8' },
+  { name: 'にじのにわ', joint: '#ffffff', edge: '#9b5588', hi: '#e8a0c6', frameA: '#c978ae', frameB: '#96507f', tint: '#fbeff3', stone: false, sky1: '#e6f1ff', sky2: '#fff2f6', dot: '#e688b8' },
 ];
 export const palOf = (wi: number): Palette => PALETTES[Math.max(0, Math.min(7, wi))]!;
 
@@ -126,7 +126,7 @@ export function swatchSvg(color: number, cls = 'chip-sw'): string {
 /** ホームの 絵: 雨上がりの 庭で 傘を さす 猫。草の かげから ねこが のぞく。小物・ゆれは CSS */
 export function heroHtml(): string {
   return (
-    `<div class="hero" role="img" aria-label="傘を さした 猫と、草の かげから のぞく ねこたちの 絵">` +
+    `<div class="hero" role="img" aria-label="傘をさした猫と、草のかげからのぞく猫たちの絵">` +
     `<div class="hero-sky"></div>` +
     artImg('face-orange', 'hero-face f1') +
     artImg('face-blue', 'hero-face f2') +

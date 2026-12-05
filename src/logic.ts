@@ -25,13 +25,13 @@ export interface RuleMeta {
   w: number; // 難しさの 重み
 }
 export const RULES: RuleMeta[] = [
-  { id: R.COUNT, name: 'かずが そろう', text: 'エリアの ねこが そろったら のこりは ねこなし。のこりの 数と マスが おなじなら ぜんぶ ねこ', world: 0, w: 0.3 },
-  { id: R.ADJ, name: 'まわりは ねこなし', text: 'ねこの まわり 8 マスには ねこは いない', world: 0, w: 0.4 },
-  { id: R.CAP, name: 'はいりきらない', text: 'ここに ねこを おくと（おかないと）エリアの ねこが 入りきらない', world: 1, w: 1.3 },
-  { id: R.COMMON, name: 'いっしょの となり', text: 'エリアの ねこは どこに いても この マスの となり → ここは ねこなし', world: 2, w: 1.6 },
-  { id: R.PAIR, name: 'ふたつ まとめて', text: 'となりあう 2 つの エリアの ねこを まとめて 数えると 入りきらない', world: 3, w: 1.8 },
-  { id: R.TRY, name: 'ためしてみる', text: 'ここに ねこを おく（おかない）と、すぐ 矛盾する → 反対が 正しい', world: 4, w: 3 },
-  { id: R.POS, name: 'ならべかた しらべ', text: 'エリアの ねこの ならべかたを ぜんぶ しらべて、矛盾する ならべかたを 消す。のこった ならべかたで かならず きまる マス', world: 5, w: 4 },
+  { id: R.COUNT, name: '数が揃う', text: 'エリアの猫が揃ったら残りは猫なし。残りの数とマスが同じなら全部猫', world: 0, w: 0.3 },
+  { id: R.ADJ, name: '周りは猫なし', text: '猫の周り 8 マスには猫はいない', world: 0, w: 0.4 },
+  { id: R.CAP, name: 'はいりきらない', text: 'ここに猫を置くと（置かないと）エリアの猫が入りきらない', world: 1, w: 1.3 },
+  { id: R.COMMON, name: '一緒の隣', text: 'エリアの猫はどこにいてもこのマスの隣 → ここは猫なし', world: 2, w: 1.6 },
+  { id: R.PAIR, name: '二つまとめて', text: '隣り合う 2 つのエリアの猫をまとめて数えると入りきらない', world: 3, w: 1.8 },
+  { id: R.TRY, name: 'ためしてみる', text: 'ここに猫を置く（置かない）と、すぐ矛盾する → 反対が正しい', world: 4, w: 3 },
+  { id: R.POS, name: '並べ方調べ', text: 'エリアの猫の並べ方を全部調べて、矛盾する並べ方を消す。残った並べ方で必ず決まるマス', world: 5, w: 4 },
 ];
 export const RULE_BY_ID: Record<number, RuleMeta> = Object.fromEntries(RULES.map((r) => [r.id, r]));
 const ORDER: number[] = [R.COUNT, R.ADJ, R.CAP, R.COMMON, R.PAIR, R.TRY, R.POS];
@@ -53,14 +53,14 @@ export interface WorldText {
   teach: string;
 }
 export const WORLD_TEXT: WorldText[] = [
-  { name: 'ねこの ならべかた', teach: 'エリアの 色ごとに ねこの 数が きまってる。ねこの まわり 8 マスには ねこは いない' },
-  { name: 'はいりきらない', teach: 'エリアに 数ぶんの ねこが 入るか 考える。せまい エリアは おける 場所が きまる' },
-  { name: 'いっしょの となり', teach: 'エリアの ねこが どこに いても となりに なる マスは、ねこなし' },
-  { name: 'ふたつ まとめて', teach: 'となりあう 2 つの エリアを まとめて 数えて、入りきるか 考える' },
-  { name: 'ためして みる', teach: 'ここに ねこが いると 考えて 進めて 矛盾したら、そこは ねこなし' },
-  { name: 'ならべかた しらべ', teach: 'エリアの ねこの ならべかたを ぜんぶ しらべる。矛盾する ならべかたを 消すと きまる マスが ある' },
-  { name: 'ひろい にわ', teach: 'ぜんぶの 手筋を 組みあわせよう。大きな 盤は、決まる ところから 少しずつ' },
-  { name: 'しあげ', teach: 'いちばん 大きな 盤。ためす・ならべかた しらべも 使って、ねこを ぜんぶ 見つけよう' },
+  { name: '猫の並べ方', teach: 'エリアの色ごとに猫の数が決まってる。猫の周り 8 マスには猫はいない' },
+  { name: 'はいりきらない', teach: 'エリアに数ぶんの猫が入るか考える。狭いエリアは置ける場所が決まる' },
+  { name: '一緒の隣', teach: 'エリアの猫がどこにいても隣になるマスは、猫なし' },
+  { name: '二つまとめて', teach: '隣り合う 2 つのエリアをまとめて数えて、入りきるか考える' },
+  { name: '試してみる', teach: 'ここに猫がいると考えて進めて矛盾したら、そこは猫なし' },
+  { name: '並べ方調べ', teach: 'エリアの猫の並べ方を全部調べる。矛盾する並べ方を消すと決まるマスがある' },
+  { name: '広いにわ', teach: '全部の手筋を組みあわせよう。大きな盤は、決まるところから少しずつ' },
+  { name: 'しあげ', teach: '一番大きな盤。試す・並べ方調べも使って、猫を全部見つけよう' },
 ];
 
 // ---------------------------------------------------------------- 盤の 下ごしらえ
@@ -224,13 +224,13 @@ function capGroup(p: Puz, val: ArrayLike<number>, regs: number[], out: Out, rule
     out.push(mk(U[0]!, 1, ''), mk(U[0]!, 2, ''));
     return;
   }
-  const nat = rule === R.PAIR ? 'この 2 つの エリアの ねこが 入りきらない' : 'エリアの ねこが 入りきらない';
+  const nat = rule === R.PAIR ? 'この 2 つのエリアの猫が入りきらない' : 'エリアの猫が入りきらない';
   for (const x of U) {
     const near = U.filter((u) => u !== x && !adj(p, u, x));
-    if (capOf(p, near) + 1 < m) out.push(mk(x, 1, `ここに ねこを おくと ${nat} → ねこなし`));
+    if (capOf(p, near) + 1 < m) out.push(mk(x, 1, `ここに猫を置くと ${nat} → 猫なし`));
     if (slack <= 0) {
       const rest = U.filter((u) => u !== x);
-      if (capOf(p, rest) < m) out.push(mk(x, 2, `ここが ねこなしだと ${nat} → ねこ`));
+      if (capOf(p, rest) < m) out.push(mk(x, 2, `ここが猫なしだと ${nat} → 猫`));
     }
   }
 }
@@ -242,8 +242,8 @@ const COLLECT: Record<number, (p: Puz, val: Int8Array, out: Out) => void> = {
       if (!us.length) continue;
       const k = p.k[r]!;
       const why = p.rc[r]!.slice();
-      if (b === k) for (const u of us) out.push({ cell: u, v: 1, why, regs: [r], text: 'このエリアの ねこは そろった → のこりは ねこなし' });
-      else if (b + us.length === k) for (const u of us) out.push({ cell: u, v: 2, why, regs: [r], text: 'のこりの マスの 数と ねこの 数が おなじ → ぜんぶ ねこ' });
+      if (b === k) for (const u of us) out.push({ cell: u, v: 1, why, regs: [r], text: 'このエリアの猫は揃った → 残りは猫なし' });
+      else if (b + us.length === k) for (const u of us) out.push({ cell: u, v: 2, why, regs: [r], text: '残りのマスの数と猫の数が同じ → 全部猫' });
     }
   },
   [R.ADJ]: (p, val, out) => {
@@ -251,7 +251,7 @@ const COLLECT: Record<number, (p: Puz, val: Int8Array, out: Out) => void> = {
       if (val[i] !== 2) continue;
       for (let d = 0; d < 8; d++) {
         const y = p.nb[i * 8 + d]!;
-        if (y >= 0 && val[y] === 0) out.push({ cell: y, v: 1, why: [i], regs: [p.rm[i]!], text: 'ねこの まわり 8 マスには ねこは いない' });
+        if (y >= 0 && val[y] === 0) out.push({ cell: y, v: 1, why: [i], regs: [p.rm[i]!], text: '猫の周り 8 マスには猫はいない' });
       }
     }
   },
@@ -267,7 +267,7 @@ const COLLECT: Record<number, (p: Puz, val: Int8Array, out: Out) => void> = {
       for (let d = 0; d < 8; d++) {
         const x = p.nb[U[0]! * 8 + d]!;
         if (x < 0 || val[x] !== 0 || inU.has(x)) continue;
-        if (U.every((u) => adj(p, u, x))) out.push({ cell: x, v: 1, why: U.slice(), regs: [r, p.rm[x]!], text: 'このエリアの ねこは どこに いても ここの となり → ここは ねこなし' });
+        if (U.every((u) => adj(p, u, x))) out.push({ cell: x, v: 1, why: U.slice(), regs: [r, p.rm[x]!], text: 'このエリアの猫はどこにいてもここの隣 → ここは猫なし' });
       }
     }
   },
@@ -334,7 +334,7 @@ function tryStep(p: Puz, val: Int8Array, allow: number): Found {
       t[i] = v;
       if (propagate(p, t, allow).contra) {
         const o: 1 | 2 = v === 2 ? 1 : 2;
-        infs.push({ cell: i, v: o, why: [i], regs: [p.rm[i]!], text: `ここに ねこが ${v === 2 ? 'いる' : 'いない'}と 進めて 矛盾する → ${o === 1 ? 'ねこなし' : 'ねこ'}` });
+        infs.push({ cell: i, v: o, why: [i], regs: [p.rm[i]!], text: `ここに猫が ${v === 2 ? 'いる' : 'いない'}と進めて矛盾する → ${o === 1 ? '猫なし' : '猫'}` });
         break;
       }
     }
@@ -351,7 +351,7 @@ function posStep(p: Puz, val: Int8Array, allow: number): Found {
     if (U.length < 2) continue;
     const arr = arrangements(p, U, m, 64);
     if (!arr || arr.length < 2) continue;
-    const f = branches(p, val, allow, arr, r, R.POS, 'どの ならべかたでも ここは');
+    const f = branches(p, val, allow, arr, r, R.POS, 'どの並べ方でもここは');
     if (f) return f;
   }
   return null;
@@ -394,7 +394,7 @@ function branches(p: Puz, val: Int8Array, allow: number, cases: number[][], r: n
     if (val[i] !== 0) continue;
     const v0 = res[0]![i]!;
     if (v0 === 0) continue;
-    if (res.every((t) => t[i] === v0)) infs.push({ cell: i, v: v0 as 1 | 2, why, regs: [r], text: `${say} ${v0 === 1 ? 'ねこなし' : 'ねこ'}` });
+    if (res.every((t) => t[i] === v0)) infs.push({ cell: i, v: v0 as 1 | 2, why, regs: [r], text: `${say} ${v0 === 1 ? '猫なし' : '猫'}` });
   }
   return infs.length ? { rule, infs } : null;
 }
@@ -526,7 +526,7 @@ export function hintFor(p: Puz, val: Int8Array, sol: string, allow: number): Hin
   for (let i = 0; i < p.N; i++) if ((val[i] === 2 && sol[i] !== '#') || (val[i] === 1 && sol[i] === '#')) wrong.push(i);
   if (wrong.length) {
     const wl = wrong.filter((i) => val[i] === 2);
-    return { kind: 'mistake', cells: wrong, text: wl.length ? 'ここの ねこは ちがうみたい（オレンジの ところ）。けすか、もどして みて' : 'ここの ×（ねこなし）は ちがうみたい。ここには ねこが いるよ' };
+    return { kind: 'mistake', cells: wrong, text: wl.length ? 'ここの猫は違うみたい（オレンジのところ）。消すか、戻して見て' : 'ここの ×（猫なし）は違うみたい。ここには猫がいるよ' };
   }
   const cur = val.slice();
   const f = findStep(p, cur, allow);
@@ -547,7 +547,7 @@ export function hintFor(p: Puz, val: Int8Array, sol: string, allow: number): Hin
     };
   }
   // 手筋で 進めない とき（ふつうは 起きない）: 正解の ねこを 1 つ 教える
-  for (let i = 0; i < p.N; i++) if (sol[i] === '#' && val[i] !== 2) return { kind: 'move', rule: -1, name: 'ここは ねこ', text: 'ここに ねこが いる', cells: [], cats: [i], nots: [], regs: [p.rm[i]!] };
+  for (let i = 0; i < p.N; i++) if (sol[i] === '#' && val[i] !== 2) return { kind: 'move', rule: -1, name: 'ここは猫', text: 'ここに猫がいる', cells: [], cats: [i], nots: [], regs: [p.rm[i]!] };
   return { kind: 'done' };
 }
 
