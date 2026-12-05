@@ -16,7 +16,7 @@ const reduced = (): boolean => window.matchMedia('(prefers-reduced-motion: reduc
 
 const MAX_T = 64; // 1 マスの最大（px）
 const MIN_T = 22;
-const PAD = 3; // 盤の ふちの 余白（px）
+const PAD = 14; // 盤の ふちの 余白（px。にゃんどくと同じ白いカードの内側）
 const SVGNS = 'http://www.w3.org/2000/svg';
 const f1 = (n: number): string => (Math.round(n * 10) / 10).toString();
 const HINT = '#ff9d2e';
@@ -153,40 +153,13 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   const rad = (): number => Math.max(2, t * 0.1);
 
   // ---- 描く ----
+  // にゃんどくと同じ: 白いカードの上に、すき間のある角丸のマス。エリアは色だけで分ける（境目の線は引かない）。
   const drawFloor = (): void => {
     gBg.replaceChildren();
     gLine.replaceChildren();
-    const W = w * t + PAD * 2;
-    const H = h * t + PAD * 2;
-    mk('rect', { x: 0, y: 0, width: W, height: H, rx: 13, fill: 'url(#mz-frame)' }, gBg);
-    for (let i = 0; i < P.N; i++) mk('rect', { x: ox(i), y: oy(i), width: t, height: t, fill: COLORS[pc[P.rm[i]!]!]!.hex, 'data-role': 'cell', 'data-cell': i }, gBg);
-    // 同じ エリアの 中の 目地（うすい 白）
-    let d = '';
-    for (let i = 0; i < P.N; i++) {
-      const r = Math.floor(i / w);
-      const c = i % w;
-      if (c < w - 1 && P.rm[i] === P.rm[i + 1]) d += `M${ox(i) + t} ${oy(i)}v${t}`;
-      if (r < h - 1 && P.rm[i] === P.rm[i + w]) d += `M${ox(i)} ${oy(i) + t}h${t}`;
-    }
-    mk('path', { d, stroke: pal.joint, 'stroke-opacity': 0.55, 'stroke-width': 1, fill: 'none' }, gLine);
-    // エリアの さかい: 生け垣（葉の つぶ）か 石垣（積んだ 石）
-    let e = '';
-    for (let i = 0; i < P.N; i++) {
-      const r = Math.floor(i / w);
-      const c = i % w;
-      if (c < w - 1 && P.rm[i] !== P.rm[i + 1]) e += `M${ox(i) + t} ${oy(i)}v${t}`;
-      if (r < h - 1 && P.rm[i] !== P.rm[i + w]) e += `M${ox(i)} ${oy(i) + t}h${t}`;
-    }
-    const sw = Math.max(3, t * 0.12);
-    const hedge = (dd: string, wd: number, fill = 'none'): void => {
-      mk('path', { d: dd, transform: 'translate(0 1.2)', stroke: '#2b2a1a', 'stroke-opacity': 0.22, 'stroke-width': wd + 0.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', fill }, gLine);
-      mk('path', { d: dd, stroke: pal.edge, 'stroke-width': wd, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', fill }, gLine);
-      if (pal.stone) mk('path', { d: dd, stroke: pal.hi, 'stroke-opacity': 0.75, 'stroke-width': wd * 0.46, 'stroke-linecap': 'butt', 'stroke-dasharray': `${f1(t * 0.3)} ${f1(t * 0.1)}`, fill }, gLine);
-      else mk('path', { d: dd, stroke: pal.hi, 'stroke-opacity': 0.9, 'stroke-width': wd * 0.5, 'stroke-linecap': 'round', 'stroke-dasharray': `0.1 ${f1(wd * 0.85)}`, fill }, gLine);
-    };
-    hedge(e, sw);
-    hedge(`M${PAD} ${PAD}h${w * t}v${h * t}h${-w * t}z`, sw * 1.2);
-    mk('rect', { x: PAD, y: PAD, width: w * t, height: h * t, fill: 'url(#mz-vig)' }, gLine);
+    const gap = Math.max(3, Math.round(t * 0.1));
+    for (let i = 0; i < P.N; i++)
+      mk('rect', { x: ox(i) + gap / 2, y: oy(i) + gap / 2, width: t - gap, height: t - gap, rx: Math.max(4, t * 0.17), fill: COLORS[pc[P.rm[i]!]!]!.hex, 'data-role': 'cell', 'data-cell': i }, gBg);
   };
   const drawMarks = (): void => {
     gX.replaceChildren();

@@ -139,6 +139,45 @@ function nya(at: number, vol = 0.05, base = 560): void {
 }
 
 const PENTA = [0, 2, 4, 7, 9];
+// ---- 録音（にゃんどくと同じ、ElevenLabs で作った音。読み込めるまでは下の合成音で代わりに鳴らす）----
+type SampleName = 'cat' | 'cross' | 'conflict' | 'win';
+const sampleUrls = import.meta.glob('../assets/sfx/*.wav', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const buffers = new Map<SampleName, AudioBuffer>();
+const SAMPLE_GAIN: Record<SampleName, number> = { cat: 0.26, cross: 0.14, conflict: 0.18, win: 0.4 };
+let loading = false;
+function loadSamples(c: AudioContext): void {
+  if (loading) return;
+  loading = true;
+  for (const [path, url] of Object.entries(sampleUrls)) {
+    const m = /\/(\w+)\.wav$/.exec(path);
+    if (!m) continue;
+    fetch(url)
+      .then((r) => r.arrayBuffer())
+      .then((d) => c.decodeAudioData(d))
+      .then((buf) => buffers.set(m[1] as SampleName, buf))
+      .catch(() => {
+        /* 読めなければ合成音のまま */
+      });
+  }
+}
+const semis = (n: number): number => Math.pow(2, n / 12);
+/** 録音を鳴らす。rate は再生速度（音の高さ）。鳴らせたら true。 */
+function sample(name: SampleName, rate = 1, gainScale = 1): boolean {
+  const c = audio();
+  if (!c || !master) return !on;
+  loadSamples(c);
+  const buf = buffers.get(name);
+  if (!buf) return false;
+  const src = c.createBufferSource();
+  src.buffer = buf;
+  src.playbackRate.value = rate;
+  const g = c.createGain();
+  g.gain.value = SAMPLE_GAIN[name] * gainScale;
+  src.connect(g).connect(master);
+  src.start();
+  return true;
+}
+
 export const sfx = {
   /** ねこを おいた（みゃ。ふやすほど 音が 高く） */
   cat(k = 0): void {
@@ -195,4 +234,43 @@ export const sfx = {
     nya(1.0, 0.05, 600);
     buzz([30, 40, 60]);
   },
+};
+
+// 録音に差し替える（読み込めていないときだけ、上の合成音が鳴る）
+const synth = { ...sfx };
+const LADDER = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
+sfx.cat = (k = 0): void => {
+  if (!gate('cat', 25)) return;
+  if (sample('cat', semis(LADDER[k % 10]! - 2))) buzz(6);
+  else synth.cat(k);
+};
+sfx.erase = (): void => {
+  if (!gate('erase', 30)) return;
+  if (!sample('cross', semis(-3), 0.8)) synth.erase();
+};
+sfx.mark = (): void => {
+  if (!gate('mark', 30)) return;
+  if (!sample('cross', 1)) synth.mark();
+};
+sfx.wrong = (): void => {
+  if (!gate('wrong', 250)) return;
+  if (sample('conflict')) buzz(14);
+  else synth.wrong();
+};
+sfx.back = (): void => {
+  if (!gate('back', 30)) return;
+  if (!sample('cross', semis(-5), 0.9)) synth.back();
+};
+sfx.room = (): void => {
+  if (!gate('room', 120)) return;
+  if (sample('cat', semis(12), 0.8)) buzz(8);
+  else synth.room();
+};
+sfx.tap = (): void => {
+  if (!gate('tap', 40)) return;
+  if (!sample('cross', semis(2), 0.7)) synth.tap();
+};
+sfx.clear = (): void => {
+  if (sample('win')) buzz([30, 40, 60]);
+  else synth.clear();
 };

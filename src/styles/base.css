@@ -27,7 +27,7 @@ body {
 }
 /* 雨上がりの 空の 色が うっすら（ワールドで かわる）。盤の 読みやすさの ため ごく うすく */
 html {
-  background: radial-gradient(130% 55% at 50% 0%, var(--sky1) 0%, rgb(255 255 255 / 0) 72%) fixed, var(--tint);
+  background: #f6f5ef;
 }
 body {
   background: transparent;
