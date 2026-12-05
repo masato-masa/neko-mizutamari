@@ -107,7 +107,7 @@ function connected(d: LevelDef, r: number): boolean {
 
 // ====== 面の 検査 ======
 const tbl: string[][] = [];
-ok(worlds.length === 8, `ワールド数 ${worlds.length}`);
+ok(worlds.length === 10, `ワールド数 ${worlds.length}`);
 let total = 0;
 const worldOdds: number[][] = [];
 const worldHard: number[] = [];
@@ -148,7 +148,7 @@ const INK_Y = labOf('#3b2a3c').Y;
 
 worlds.forEach((wd, wi) => {
   const pl = PLAN[wi]!;
-  ok(wd.levels.length === 5, `W${wi + 1} の 面数 ${wd.levels.length}`);
+  ok(wd.levels.length === 10, `W${wi + 1} の 面数 ${wd.levels.length}`);
   const odds: number[] = [];
   wd.levels.forEach((l, li) => {
     total++;
@@ -319,7 +319,25 @@ function over(p: ReturnType<typeof puzOf>, l: LevelDef, r: number): number[] | n
   return rec(0) ? pick.slice() : null;
 }
 
-// でたらめ成功率: ワールド順に 下がる（5 面の 平均 = 常用対数の 平均 が 上がる）
+// 100 面を 通した 並び: ワールドの 境目でも 急な 山・大きな 逆転を 作らない
+{
+  const all = worlds.flatMap((w) => w.levels.map((l) => hardOf(l)));
+  all.forEach((x, k) => {
+    if (k === 0 || k % 10 === 0) return;
+  });
+  for (let k = 10; k < all.length; k += 10) {
+    ok(all[k]! <= all[k - 1]! * RISE + 1, `${k + 1} 面目 ワールドの 境目で 急な 山（${all[k - 1]!.toFixed(1)} → ${all[k]!.toFixed(1)}）`);
+    ok(all[k]! >= all[k - 1]! * 0.4 - 0.5, `${k + 1} 面目 ワールドの 境目で 大きく 下がった（${all[k - 1]!.toFixed(1)} → ${all[k]!.toFixed(1)}）`);
+  }
+  // 10 面ごとの 移動平均が 上がり続ける（5 面ずつ ずらして も）
+  const win = (a: number): number => all.slice(a, a + 10).reduce((x, y) => x + y, 0) / 10;
+  for (let a = 5; a + 10 <= all.length; a += 5) ok(win(a) > win(a - 5) - 0.5, `${a + 1}〜${a + 10} 面の 難しさの 平均が 前の 5 面ずらしより 下がった（${win(a - 5).toFixed(1)} → ${win(a).toFixed(1)}）`);
+  const last10 = all.slice(90).reduce((x, y) => x + y, 0) / 10;
+  ok(all[99]! >= Math.max(...all.slice(0, 99)) * 0.9, `100 面目が 一番 むずかしい 部類で ない（${all[99]!.toFixed(1)}）`);
+  ok(last10 >= Math.max(...worlds.slice(0, 9).map((w) => w.levels.reduce((x, l) => x + hardOf(l), 0) / 10)), '最後の ワールドが 一番 むずかしく ない');
+}
+
+// でたらめ成功率: ワールド順に 下がる（10 面の 平均 = 常用対数の 平均 が 上がる）
 const meanLog = worldOdds.map((o) => o.reduce((x, y) => x + y, 0) / o.length);
 for (let i = 1; i < meanLog.length; i++) ok(meanLog[i]! > meanLog[i - 1]!, `でたらめ成功率が W${i} → W${i + 1} で 下がらない（${meanLog[i - 1]!.toFixed(2)} → ${meanLog[i]!.toFixed(2)}）`);
 for (let i = 1; i < worldHard.length; i++) ok(worldHard[i]! > worldHard[i - 1]!, `難しさ（手筋の 重みの 合計）が W${i} → W${i + 1} で 上がらない（${worldHard[i - 1]!.toFixed(1)} → ${worldHard[i]!.toFixed(1)}）`);
@@ -328,17 +346,17 @@ ok(adjDetected === adjTrials, `ねこの ならびを 赤に できない ${adjT
 ok(overDetected === overTrials, `数より 多い ねこを 赤に できない ${overTrials - overDetected}`);
 ok(fallback === 0, `手筋で 進めず 正解から 教えた ヒント ${fallback} 回`);
 ok(longText === 0, `ヒントの 文が 長すぎる ${longText} 回`);
-ok(total === 40, `面の 数 ${total}`);
-ok(newUse >= Math.ceil(newUseTotal * 0.6), `2〜5 面目で ワールドの 新手筋を 使う 面が 少ない（${newUse}/${newUseTotal}）`);
+ok(total === 100, `面の 数 ${total}`);
+ok(newUse >= Math.ceil(newUseTotal * 0.6), `2〜10 面目で ワールドの 新手筋を 使う 面が 少ない（${newUse}/${newUseTotal}）`);
 
 console.log('ワールド | 盤 | エリア数 | ねこの 数 | 使った 手筋（CAP=は COMMON=い PAIR=ふ TRY=た POS=な の 頭文字）');
 for (const r of tbl) console.log(r.join(' | '));
 console.log('難しさ（重みつきの 手筋の 回数）:');
 for (const r of hardRows) console.log('  ' + r);
 console.log('難しさ W 平均:', worldHard.map((x) => x.toFixed(1)).join(' → '));
-console.log('でたらめ成功率（1 / 10^x の x, 5 面の 平均）:', meanLog.map((x) => x.toFixed(2)).join(' → '));
-console.log(`2〜5 面目で その ワールドの 新手筋を 使う 面: ${newUse}/${newUseTotal}`);
-console.log(`エリア数 最大 ${maxRegs} / ねこ 0 ひきの エリアが ある 面 ${zeroLevels}/40`);
+console.log('でたらめ成功率（1 / 10^x の x, 10 面の 平均）:', meanLog.map((x) => x.toFixed(2)).join(' → '));
+console.log(`2〜10 面目で その ワールドの 新手筋を 使う 面: ${newUse}/${newUseTotal}`);
+console.log(`エリア数 最大 ${maxRegs} / ねこ 0 ひきの エリアが ある 面 ${zeroLevels}/100`);
 console.log(`ヒント完走 最大 ${hintMax} 回 / 途中 ${partialRuns} 回・まちがいの あと ${mistakeRuns} 回 / 手筋で 進めず ${fallback} / 偽の 赤 ${falseAlarm}/${falseTrials} / ねこの ならび 検出 ${adjDetected}/${adjTrials} / 数ごえ 検出 ${overDetected}/${overTrials}`);
 if (fails.length) {
   console.log(`\n失敗 ${fails.length} 件`);

@@ -1,10 +1,10 @@
 // 面を 作って src/levels.json に 書く。  npm run levels   （引数なし: 8 ワールドの 候補 → combine を 続けて 走らせる）
-//   node --experimental-strip-types scripts/build-levels.ts <1-8>   そのワールドの 候補プール → scripts/lv-w<n>.tmp.json（並列で 走らせて よい）
-//   node --experimental-strip-types scripts/build-levels.ts combine  40 面を 通して えらぶ → src/levels.json
+//   node --experimental-strip-types scripts/build-levels.ts <1-10>   そのワールドの 候補プール → scripts/lv-w<n>.tmp.json（並列で 走らせて よい）
+//   node --experimental-strip-types scripts/build-levels.ts combine  100 面を 通して えらぶ → src/levels.json
 // 面の 番号（ワールド・面）→ 種 → 同じ 候補。環境変数は 読まない（同じ コマンドで 同じ 面）。
 // 手筋だけで 解ける 候補しか 作らないので、解は かならず ひとつ（solveAll と audit の 実装 B で 確かめる）。
 import { readFileSync, writeFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { RULE_BY_ID, WORLD_TEXT, hintFor, isSolved, levelAllow, puzOf, solveAll, type LevelDef } from '../src/logic.ts';
 import { hash2, mulberry32 } from '../src/rng.ts';
 import { PLAN } from './plan.ts';
@@ -12,10 +12,13 @@ import { hardOf } from './hard.ts';
 import { attempt, why } from './attempt.ts';
 
 const SEED = 20261204;
+const NW = 10; // ワールド数
+const L = 10; // 1 ワールドの 面数
+const NL = NW * L;
 const NEWT_W = 30; // その ワールドの 新手筋を 使わない 面（2〜5 面目）の 重み
 const ODDS_W = 8; // 前の 面より でたらめ成功率が 下がる 分の 重み
 const T_W = 0.7; // ねらいの 成功率との ずれ
-const H_W = 2.5; // ねらいの 難しさ（面 0〜39 で 等比に ふえる）との ずれ（log）
+const H_W = 6; // ねらいの 難しさ（面 0〜99 で 直線に ふえる）との ずれ（log）
 const GROW = 1.15; // 同じ ワールドの 中で、前の 面より これだけ 難しく したい（重み。条件では ない）
 const STEEP = 1.45; // これより 上がる 急な 山は 避ける（重み）
 const BIG_W = 6; // 3 マス以上の エリアの 割合が ねらい（BIG_T）に 足りない 分の 重み（条件では ない）
@@ -39,7 +42,7 @@ const here = (f: string): URL => new URL(f, import.meta.url);
 function pool(w: number, only = -1): Cand[][] {
   const pl = PLAN[w]!;
   const out: Cand[][] = [];
-  for (let j = 0; j < 5; j++) {
+  for (let j = 0; j < L; j++) {
     if (only >= 0 && j !== only) continue;
     const rnd = mulberry32(hash2(w * 10 + j + 1, SEED));
     const cands: Cand[] = [];
@@ -73,22 +76,22 @@ function combine(): void {
     try {
       return JSON.parse(readFileSync(here(`./lv-w${w}.tmp.json`), 'utf8'));
     } catch {
-      return [0, 1, 2, 3, 4].map((j) => JSON.parse(readFileSync(here(`./lv-w${w}.${j + 1}.tmp.json`), 'utf8'))[0] as Cand[]);
+      return Array.from({ length: L }, (_, j) => JSON.parse(readFileSync(here(`./lv-w${w}.${j + 1}.tmp.json`), 'utf8'))[0] as Cand[]);
     }
   };
-  const pools: Cand[][][] = [1, 2, 3, 4, 5, 6, 7, 8].map(load);
+  const pools: Cand[][][] = Array.from({ length: NW }, (_, i) => i + 1).map(load);
   const lv: Cand[][] = pools.flat();
   for (const cs of lv) for (const c of cs) c.hard = hardOf(c.def); // 重みを 変えても 古い 値を 使わない
   const med = (a: number[]): number => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)]!;
   const lo = med(lv[0]!.map((c) => c.odds));
-  const hi = med(lv[39]!.map((c) => c.odds));
-  const oddsT = (t: number): number => lo + ((hi - lo) * t) / 39;
+  const hi = med(lv[NL - 1]!.map((c) => c.odds));
+  const oddsT = (t: number): number => lo + ((hi - lo) * t) / (NL - 1);
   const h0 = Math.max(0.8, med(lv[0]!.map((c) => c.hard)));
-  const h1 = med(lv[39]!.map((c) => c.hard));
-  const hardT = (t: number): number => h0 * Math.pow(h1 / h0, t / 39);
-  const need0 = (t: number): number | undefined => PLAN[Math.floor(t / 5)]!.need[0] ?? PLAN[Math.floor(t / 5)]!.prefer;
+  const h1 = med(lv[NL - 1]!.map((c) => c.hard));
+  const hardT = (t: number): number => h0 + ((h1 - h0) * t) / (NL - 1); // 難しさは 手筋の 重み + でたらめ成功率 の 和なので 直線で ふやす
+  const need0 = (t: number): number | undefined => PLAN[Math.floor(t / L)]!.need[0] ?? PLAN[Math.floor(t / L)]!.prefer;
   const unary = (t: number, c: Cand): number => {
-    const j = t % 5;
+    const j = t % L;
     let u = T_W * Math.abs(c.odds - oddsT(t)) + H_W * Math.abs(Math.log(Math.max(0.5, c.hard) / hardT(t)));
     u += BIG_W * Math.max(0, BIG_T - bigOf(c.def)) + ZERO_W * c.def.k.filter((x) => x === 0).length;
     const nd = need0(t);
@@ -97,19 +100,19 @@ function combine(): void {
   };
   const trans = (t: number, a: Cand, b: Cand): number => {
     let c = ODDS_W * Math.max(0, a.odds - b.odds);
-    if (t % 5 > 0) {
+    if (t > 0) {
       c += 12 * Math.max(0, Math.log(a.hard / b.hard));
       c += 8 * Math.max(0, Math.log(b.hard / a.hard) - Math.log(STEEP));
       c += 1.5 * Math.abs(Math.log(b.hard / (a.hard * GROW)));
     }
     return c;
   };
-  // 動的計画法: 40 面を 通して 費用が 最小の 並び（同じ 正解は 2 度 使わない）。bad に ある 候補は 使わない
+  // 動的計画法: 100 面を 通して 費用が 最小の 並び（同じ 正解は 2 度 使わない）。bad に ある 候補は 使わない
   const bad = new Set<Cand>();
   const dp = (): Cand[] => {
     const best: number[][] = [];
     const from: number[][] = [];
-    for (let t = 0; t < 40; t++) {
+    for (let t = 0; t < NL; t++) {
       best.push([]);
       from.push([]);
       lv[t]!.forEach((c, i) => {
@@ -136,9 +139,9 @@ function combine(): void {
         from[t]![i] = bi;
       });
     }
-    let bi = best[39]!.indexOf(Math.min(...best[39]!));
+    let bi = best[NL - 1]!.indexOf(Math.min(...best[NL - 1]!));
     const out: Cand[] = [];
-    for (let t = 39; t >= 0; t--) {
+    for (let t = NL - 1; t >= 0; t--) {
       out[t] = lv[t]![bi]!;
       bi = from[t]![bi]!;
     }
@@ -148,7 +151,7 @@ function combine(): void {
   const stuck = (c: Cand, t: number): boolean => {
     const d = c.def;
     const p = puzOf(d);
-    const allow = levelAllow(Math.floor(t / 5), t % 5);
+    const allow = levelAllow(Math.floor(t / L), t % L);
     const N = d.w * d.h;
     const rnd = mulberry32(hash2(t + 1, 4242));
     for (let r = 0; r < 200; r++) {
@@ -164,8 +167,19 @@ function combine(): void {
     }
     return false;
   };
+  // 同じ 盤・ほぼ 同じ 盤（同じ 大きさで ねこの 位置が 8 割 以上 重なる）は 2 度 使わない
+  const near = (a: LevelDef, b: LevelDef): boolean => {
+    if (a.w !== b.w) return false;
+    let both = 0;
+    let ca = 0;
+    for (let i = 0; i < a.sol.length; i++) {
+      if (a.sol[i] === '#') ca++;
+      if (a.sol[i] === '#' && b.sol[i] === '#') both++;
+    }
+    return both >= 0.8 * ca;
+  };
   let pick: Cand[] = dp();
-  for (let round = 0; round < 60; round++) {
+  for (let round = 0; round < 300; round++) {
     let again = false;
     pick.forEach((c, t) => {
       if (stuck(c, t)) {
@@ -174,6 +188,15 @@ function combine(): void {
         again = true;
       }
     });
+    if (!again)
+      for (let t = 1; t < pick.length && !again; t++)
+        for (let u = 0; u < t; u++)
+          if (near(pick[u]!.def, pick[t]!.def)) {
+            console.log(`${pick[t]!.def.id} は ${pick[u]!.def.id} と ほぼ 同じ盤 → 別の 候補へ`);
+            bad.add(pick[t]!);
+            again = true;
+            break;
+          }
     if (!again) break;
     pick = dp();
   }
@@ -182,7 +205,7 @@ function combine(): void {
     if (seen.has(c.def.sol)) throw new Error('同じ 正解が 重なった');
     seen.add(c.def.sol);
   }
-  const out = [0, 1, 2, 3, 4, 5, 6, 7].map((w) => ({ name: WORLD_TEXT[w]!.name, levels: pick.slice(w * 5, w * 5 + 5).map((c) => c.def) }));
+  const out = Array.from({ length: NW }, (_, w) => ({ name: WORLD_TEXT[w]!.name, levels: pick.slice(w * L, w * L + L).map((c) => c.def) }));
   for (const c of pick) {
     const sols = solveAll(puzOf(c.def), 2);
     if (sols.length !== 1 || sols[0] !== c.def.sol) throw new Error(`${c.def.id} 解が ${sols.length} 個`);
@@ -193,17 +216,26 @@ function combine(): void {
 }
 
 if (arg === 'combine') combine();
-else if (/^[1-8]\.[1-5]$/.test(arg)) {
+else if (/^([1-9]|10)\.([1-9]|10)$/.test(arg)) {
   const [w, j] = arg.split('.').map(Number) as [number, number];
   writeFileSync(here(`./lv-w${w}.${j}.tmp.json`), JSON.stringify(pool(w - 1, j - 1)));
   console.log('done', JSON.stringify(why));
-} else if (/^[1-8]$/.test(arg)) {
+} else if (/^([1-9]|10)$/.test(arg)) {
   const w = Number(arg) - 1;
   writeFileSync(here(`./lv-w${arg}.tmp.json`), JSON.stringify(pool(w)));
   console.log('done', JSON.stringify(why));
 } else {
-  // 8 ワールドを 別々の プロセスで 並列に 走らせてから combine
-  const procs = [1, 2, 3, 4, 5, 6, 7, 8].map((w) => ({ w, p: execFileSync(process.execPath, ['--experimental-strip-types', 'scripts/build-levels.ts', String(w)], { stdio: 'inherit' }) }));
-  void procs;
+  // 100 面ぶんの プールを 別々の プロセスで 並列に 走らせてから combine
+  const jobs: string[] = [];
+  for (let w = 1; w <= NW; w++) for (let j = 1; j <= L; j++) jobs.push(`${w}.${j}`);
+  let next = 0;
+  const run = (): Promise<void> =>
+    new Promise((res) => {
+      const a = jobs[next++];
+      if (!a) return res();
+      const c = spawn(process.execPath, ['--experimental-strip-types', 'scripts/build-levels.ts', a], { stdio: 'inherit' });
+      c.on('exit', () => run().then(res));
+    });
+  await Promise.all(Array.from({ length: 11 }, run));
   execFileSync(process.execPath, ['--experimental-strip-types', 'scripts/build-levels.ts', 'combine'], { stdio: 'inherit' });
 }

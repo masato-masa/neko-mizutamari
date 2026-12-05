@@ -1,7 +1,7 @@
 import { COLORS, colorOfCount } from '../../colors.ts';
 import { getLevel, nextLevelId, worldIndexOf, ALL_LEVELS } from '../../levels.ts';
 import { R, catCounts, errorsOf, hintFor, isSolved, levelAllow, puzOf, tipFor, type Errs, type Hint } from '../../logic.ts';
-import { applyPalette, artImg, artUrl, catCell, clearHtml, faceOf, palOf, pawCell, starSvg, swatchSvg, xCell } from '../art.ts';
+import { applyPalette, artImg, artUrl, catCell, clearHtml, faceOf, pawCell, pawSvg, starSvg, swatchSvg, xCell } from '../art.ts';
 import { iconBack, iconGear, iconHelp, iconHint, iconReset, iconUndo } from '../icons.ts';
 import { openHelpSheet, openSettingsSheet } from '../sheets.ts';
 import { sfx } from '../sfx.ts';
@@ -34,7 +34,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   const noMotion = reduced();
   const P = puzOf(level);
   const allow = levelAllow(wi, li);
-  const pal = palOf(wi);
+  const band = Math.min(5, Math.ceil(((ALL_LEVELS.findIndex((l) => l.id === level.id) + 1) * 5) / ALL_LEVELS.length));
   applyPalette(wi);
   const pc = level.k.map(colorOfCount); // エリアごとの 色の 番号（ねこの かずで きまる）
   const regName = (r: number): string => COLORS[pc[r]!]!.name;
@@ -94,7 +94,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
             <button class="icon-btn settings-btn" type="button" aria-label="設定">${iconGear()}</button>
           </div>
         </div>
-        <div class="status-bar"><span class="stat prog" aria-label="猫の数"></span></div>
+        <div class="status-bar"><span class="stat prog" aria-label="猫の数"></span><span class="stat" aria-label="難易度 ${band} / 5"><span class="stat-label">難易度</span><span class="difficulty-paws">${[1, 2, 3, 4, 5].map((i) => pawSvg(i <= band)).join('')}</span></span></div>
       </header>
       <div class="board-wrap">
         <div class="legend" role="group" aria-label="色ごとの猫の数">${chips}</div>
@@ -103,21 +103,20 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
       </div>
       <p class="sr-only" aria-live="polite"></p>
       <footer class="footer tools">
-        <button class="tool undo-btn" type="button" aria-label="一つ戻す" disabled>${iconUndo()}</button>
-        <button class="tool retry-btn" type="button" aria-label="やり直し">${iconReset()}</button>
+        <button class="tool undo-btn" type="button" aria-label="ひとつ戻す" disabled>${iconUndo()}</button>
+        <button class="tool retry-btn" type="button" aria-label="やり直す">${iconReset()}</button>
         <button class="tool hint-btn" type="button" aria-label="ヒント">${iconHint()}</button>
       </footer>
       <div class="overlay game-message" hidden>
         <div class="sheet message-card">
           ${clearHtml()}
-          <p class="message-title">全部見つけた！</p>
+          <p class="message-title">クリア！</p>
           <p class="message-stars"></p>
           <p class="message-trail" aria-hidden="true">${[0, 1, 2, 3, 4].map((i) => artImg(i % 2 ? 'paw2' : 'paw1', '', `--pd:${0.9 + i * 0.12}s`)).join('')}</p>
           <p class="message-sub"></p>
           <div class="message-buttons">
-            <button class="sheet-btn next-btn" type="button">次へ</button>
-            <button class="sheet-btn quiet again-btn" type="button">もう一度</button>
-            <button class="sheet-btn quiet select-btn" type="button">ステージへ</button>
+            <button class="sheet-btn next-btn" type="button">つぎへ</button>
+            <button class="sheet-btn quiet go-home" type="button">ホームへ</button>
           </div>
         </div>
       </div>
@@ -232,7 +231,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     prevOver = new Set(over);
     const placed = st.reduce((a, v) => a + (v === 2 ? 1 : 0), 0);
     progEl.classList.toggle('is-done', placed === totalCats && done.size === P.nR);
-    progEl.innerHTML = `<img class="prog-ico${done.size === P.nR ? ' done' : ''}" src="${artUrl(faceOf(1))}" alt="" draggable="false" /><span class="stat-label">猫</span><b class="stat-num">${placed}</b><span class="stat-label">/ ${totalCats} 匹</span><span class="wname">${pal.name}</span>`;
+    progEl.innerHTML = `<img class="prog-ico${done.size === P.nR ? ' done' : ''}" src="${artUrl(faceOf(1))}" alt="" draggable="false" /><span class="stat-num stat-now">${placed}</span><span class="stat-slash">/</span><span class="stat-num stat-total">${totalCats}</span>`;
   };
   const layout = (): void => {
     const aw = wrap.clientWidth - 2 - PAD * 2;
@@ -346,7 +345,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     overlayTimer = window.setTimeout(() => {
       if (disposed) return;
       q('.message-stars').innerHTML = stars(stn);
-      q('.message-sub').textContent = hintsUsed ? `ヒント ${hintsUsed} 回` : 'ヒントなし';
+      q('.message-sub').textContent = `ステージ ${ALL_LEVELS.findIndex((l) => l.id === level.id) + 1} 突破${hintsUsed ? ` · ヒント ${hintsUsed} 回` : ''}`;
       q('.game-message').hidden = false;
     }, noMotion ? 300 : 1500);
   };
@@ -607,8 +606,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     else if (el.closest('.retry-btn')) retry();
     else if (el.closest('.hint-btn')) doHint();
     else if (el.closest('.next-btn') && next) deps.go({ screen: 'play', levelId: next });
-    else if (el.closest('.again-btn')) deps.go({ screen: 'play', levelId: level.id });
-    else if (el.closest('.select-btn')) deps.go({ screen: 'select' });
+    else if (el.closest(".go-home")) deps.go({ screen: 'home' });
   };
   const onKey = (ev: KeyboardEvent): void => {
     if (document.querySelector('.overlay:not([hidden]):not(.game-message)') || ev.ctrlKey || ev.metaKey) return;

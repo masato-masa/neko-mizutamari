@@ -32,7 +32,7 @@ export function openHelpSheet(): void {
   const cell = (svg: string, name: string, how: string): string => `<div class="lg-cell"><span class="lg-pic">${svg}</span><span class="lg-name">${name}</span><span class="lg-how">${how}</span></div>`;
   const items = [cell(pieceSvg('area'), '色のエリア', '数は盤の上の一覧'), cell(pieceSvg('x'), '×', '猫はいない'), cell(pieceSvg('cat'), '猫', 'ここにいる')];
   openSheet(
-    `<h2 class="sheet-title">遊び方</h2>
+    `<h2 class="sheet-title">遊びかた</h2>
      <ul class="help-list" style="list-style:none;padding-left:0"><li>エリアごとに猫の数が決まっています。猫は周り8マス（斜めも）で隣り合わず、すべての色で数が合えばクリアです。</li></ul>
      <button class="sheet-btn sheet-close" type="button">閉じる</button>`,
   );

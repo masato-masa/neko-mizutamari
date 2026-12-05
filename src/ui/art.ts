@@ -29,7 +29,7 @@ export const PALETTES: Palette[] = [
   { name: 'つきよのにわ', joint: '#ffffff', edge: '#3d5478', hi: '#7f9cc6', frameA: '#586f98', frameB: '#364b6d', tint: '#e2e8f3', stone: true, sky1: '#cdd9ee', sky2: '#eef1f9', dot: '#6a86b8' },
   { name: 'にじのにわ', joint: '#ffffff', edge: '#9b5588', hi: '#e8a0c6', frameA: '#c978ae', frameB: '#96507f', tint: '#fbeff3', stone: false, sky1: '#e6f1ff', sky2: '#fff2f6', dot: '#e688b8' },
 ];
-export const palOf = (wi: number): Palette => PALETTES[Math.max(0, Math.min(7, wi))]!;
+export const palOf = (wi: number): Palette => PALETTES[Math.max(0, wi) % PALETTES.length]!;
 
 /** ワールドの 色を ルートの CSS 変数に 書く */
 export function applyPalette(wi: number | null): void {
@@ -209,3 +209,7 @@ export function demoSvg(): string {
   const o = `<rect x="2" y="2" width="116" height="116" rx="14" fill="url(#mz-frame)" />${miniBoard(EXAMPLE, 26, 8, 8)}`;
   return `<svg viewBox="0 0 120 120" class="demo" aria-hidden="true">${o}</svg>`;
 }
+
+/** 難易度表示の 肉球（にゃんどくと 同じ 形・色）。filled が false の ときは 薄く出す。 */
+export const pawSvg = (filled: boolean): string =>
+  `<svg class="paw" viewBox="0 0 24 24" aria-hidden="true"><g fill="${filled ? '#B07A86' : '#E4DCD5'}"><ellipse cx="7.6" cy="7.2" rx="2.2" ry="2.9"/><ellipse cx="16.4" cy="7.2" rx="2.2" ry="2.9"/><ellipse cx="3.6" cy="12.6" rx="2" ry="2.5"/><ellipse cx="20.4" cy="12.6" rx="2" ry="2.5"/><path d="M12 11.6 c3.5 0 6.2 2.7 6.2 5.5 c0 2.2 -1.8 3.3 -3.7 3.3 c-1 0 -1.8 -0.4 -2.5 -0.4 s-1.5 0.4 -2.5 0.4 c-1.9 0 -3.7 -1.1 -3.7 -3.3 c0 -2.8 2.7 -5.5 6.2 -5.5 Z"/></g></svg>`;

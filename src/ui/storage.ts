@@ -1,12 +1,13 @@
 import { ALL_LEVELS } from '../levels.ts';
 
 
-// 他のゲームと被らない接頭辞（mizutamari:）。クリア・★は面の番号（1-1〜8-5）に付く。
+// 他のゲームと被らない接頭辞（mizutamari:）。クリア・★は面の番号（1-1〜10-10）に付く。
 // 途中のようす（KEY_SAVE）は マスの状態（マスごとに 1 文字: 0 まだ / 1 ×（ねこなし）/ 2 ねこ）と 使ったヒントの数。
 // v3 = ねこのいろさがし（2026-12-04 ルールを 作り直した）。前の みずたまり 版の 記録・途中保存は 読みすてる（★も リセット）。
-const KEY = 'mizutamari:v3';
-const KEY_SAVE = 'mizutamari:save:v3';
-const KEY_OLD: string[] = ['mizutamari:v1', 'mizutamari:save:v1', 'mizutamari:save:v2']; // ルールを 作り直したら v を 上げて ここへ 古い キーを 足す
+// v4 = 100 面に 作り直した（2026-12-05）。面の 中身が 変わるので v3 の 記録・途中保存は 読みすてる。
+const KEY = 'mizutamari:v4';
+const KEY_SAVE = 'mizutamari:save:v4';
+const KEY_OLD: string[] = ['mizutamari:v1', 'mizutamari:save:v1', 'mizutamari:save:v2', 'mizutamari:v3', 'mizutamari:save:v3']; // ルールを 作り直したら v を 上げて ここへ 古い キーを 足す
 export const starsOf = (hints: number): 1 | 2 | 3 => (hints === 0 ? 3 : hints <= 2 ? 2 : 1);
 type Rec = { stars: 1 | 2 | 3 };
 /** 途中のようす。s = マスの状態、h = ここまでに 見たヒントの数 */

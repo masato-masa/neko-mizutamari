@@ -1,19 +1,19 @@
 // 公開版（または dev）で 各ワールドの 1 面目と 最終面を、320×568 の タッチ（touchscreen.tap）だけで クリアする。
-//   node scripts/touch-clear.mjs <url> [面,面,…]   既定: 1-1,1-5,2-1,2-5,…,8-1,8-5
+//   node scripts/touch-clear.mjs <url> [面,面,…]   既定: 1-1,1-10,…,10-1,10-10
 // 正解の ねこの マスを、まんなかを 2 回 タップして（なし→×→ねこ）おく。
 import { readFileSync } from 'node:fs';
 import { launch } from './pw.mjs';
 const [url = 'http://localhost:5427', list] = process.argv.slice(2);
 const worlds = JSON.parse(readFileSync(new URL('../src/levels.json', import.meta.url), 'utf8'));
 const levels = Object.fromEntries(worlds.flatMap((w) => w.levels.map((l) => [l.id, l])));
-const ids = list ? list.split(',') : [1, 2, 3, 4, 5, 6, 7, 8].flatMap((w) => [`${w}-1`, `${w}-5`]);
+const ids = list ? list.split(',') : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].flatMap((w) => [`${w}-1`, `${w}-10`]);
 const b = await launch();
 const ctx = await b.newContext({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
 const pg = await ctx.newPage();
 const errors = [];
 pg.on('pageerror', (e) => errors.push(String(e)));
 await pg.goto(`${url}/?mute#/`);
-await pg.evaluate(() => { const d = {}; for (let w = 1; w <= 8; w++) for (let l = 1; l <= 5; l++) d[`${w}-${l}`] = { stars: 1 }; localStorage.setItem('mizutamari:v3', JSON.stringify(d)); localStorage.removeItem('mizutamari:save:v3'); });
+await pg.evaluate(() => { const d = {}; for (let w = 1; w <= 10; w++) for (let l = 1; l <= 10; l++) d[`${w}-${l}`] = { stars: 1 }; localStorage.setItem('mizutamari:v4', JSON.stringify(d)); localStorage.removeItem('mizutamari:save:v4'); });
 let pass = 0;
 for (const id of ids) {
   const l = levels[id];
