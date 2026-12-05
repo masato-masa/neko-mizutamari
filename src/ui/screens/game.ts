@@ -72,10 +72,12 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   };
 
   // ---- DOM ----
-  const chips = level.k
+  // 色の一覧は「ねこ k ひき の色」だけ（エリアごとの入り具合は出さない）
+  const ks = [...new Set(level.k)].sort((x, y) => x - y);
+  const chips = ks
     .map(
-      (k, r) =>
-        `<button class="chip" type="button" data-r="${r}" aria-label="${regName(r)}の エリア ねこ ${k} ひき">${swatchSvg(pc[r]!)}<span class="chip-n"><b>0</b>/${k}</span><svg class="chip-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.6l4.2 4.2 8.8-9.2" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`,
+      (k) =>
+        `<button class="chip" type="button" data-k="${k}" aria-label="この色の エリアは ねこ ${k} ひき">${swatchSvg(colorOfCount(k))}<span class="chip-n"><b>${k}</b>ひき</span></button>`,
     )
     .join('');
   root.innerHTML = `
@@ -126,7 +128,6 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   const srEl = q('.sr-only');
   const undoBtn = q<HTMLButtonElement>('.undo-btn');
   const progEl = q('.prog');
-  const chipEls = Array.from(root.querySelectorAll<HTMLElement>('.chip'));
   if (!next) q('.next-btn').setAttribute('hidden', '');
 
   const mk = (tag: string, attrs: Record<string, string | number>, parent?: Element): SVGElement => {
@@ -231,11 +232,11 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
       e.innerHTML = xCell(t);
     }
   };
-  /** 一覧の 札を おすと そのエリアが ふわっと 光る */
-  const flashRegion = (r: number): void => {
+  /** 一覧の 札を おすと その色の エリアが ふわっと 光る */
+  const flashColor = (k: number): void => {
     window.clearTimeout(hlTimer);
     gHL.replaceChildren();
-    for (const i of P.rc[r]!) mk('rect', { x: ox(i), y: oy(i), width: t, height: t, fill: '#fff', class: 'hl-cell' }, gHL);
+    for (const i of P.rc.flatMap((c, r) => (P.k[r] === k ? c : []))) mk('rect', { x: ox(i), y: oy(i), width: t, height: t, fill: '#fff', class: 'hl-cell' }, gHL);
     hlTimer = window.setTimeout(() => gHL.replaceChildren(), noMotion ? 700 : 1100);
   };
   /** 一覧（色ごとの ねこの かず）と 2 行目 */
@@ -244,23 +245,12 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     const done = new Set<number>();
     const over = new Set<number>(errs.regs);
     newlyDone = 0;
-    chipEls.forEach((el, r) => {
-      const k = P.k[r]!;
+    P.k.forEach((k, r) => {
       const isOver = over.has(r) || cnt[r]! > k;
       const isDone = !isOver && cnt[r] === k;
       if (isDone) done.add(r);
-      const justDone = isDone && prevDone !== null && !prevDone.has(r);
-      const justOver = isOver && !prevOver.has(r);
-      if (justDone) newlyDone++;
-      el.classList.toggle('done', isDone);
-      el.classList.toggle('over', isOver);
-      const b = el.querySelector('b')!;
-      if (b.textContent !== String(cnt[r])) b.textContent = String(cnt[r]);
-      if (!noMotion && (justDone || justOver)) {
-        el.classList.remove('ping', 'shake');
-        void el.offsetWidth;
-        el.classList.add(justDone ? 'ping' : 'shake');
-      }
+      if (isDone && prevDone !== null && !prevDone.has(r)) newlyDone++;
+      if (isOver) over.add(r);
     });
     prevDone = done;
     prevOver = new Set(over);
@@ -633,7 +623,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     const chip = el.closest<HTMLElement>('.chip');
     if (chip) {
       sfx.tap();
-      flashRegion(Number(chip.dataset.r));
+      flashColor(Number(chip.dataset.k));
     } else if (el.closest('.back-btn')) deps.go({ screen: 'select' });
     else if (el.closest('.help-btn')) openHelpSheet();
     else if (el.closest('.settings-btn')) openSettingsSheet();
