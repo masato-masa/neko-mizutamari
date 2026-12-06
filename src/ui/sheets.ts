@@ -8,10 +8,12 @@ function openSheet(body: string, wire?: (root: HTMLElement, close: () => void) =
   overlay.className = 'overlay';
   overlay.innerHTML = `<div class="sheet">${body}</div>`;
   document.body.appendChild(overlay);
+  sfx.tap(); // 開く音
   let closing = false;
   const close = (): void => {
     if (closing) return;
     closing = true;
+    sfx.back(); // 閉じる音
     document.removeEventListener('keydown', onKey);
     // 閉じる 間は クリックを 吸わせない（pointer-events: none）
     overlay.classList.add('closing');
@@ -55,6 +57,7 @@ export function openSettingsSheet(): void {
       b.addEventListener('click', () => {
         const next = !isBgmOn();
         setBgmOn(next);
+        sfx.tap();
         b.setAttribute('aria-checked', String(next));
       });
       const t = root.querySelector<HTMLButtonElement>('.mute-toggle')!;
@@ -79,11 +82,13 @@ export function openDevSheet(store: Progress, refresh: () => void): void {
     (root) => {
       const status = root.querySelector<HTMLElement>('.dev-status')!;
       root.querySelector('.unlock-all')!.addEventListener('click', () => {
+        sfx.tap();
         store.unlockAll();
         status.textContent = '全ステージを開放しました。';
         refresh();
       });
       root.querySelector('.clear-all')!.addEventListener('click', () => {
+        sfx.tap();
         if (!window.confirm('記録を全部消しますか？')) return;
         store.clear();
         status.textContent = '記録を消しました。';

@@ -1,0 +1,16 @@
+/* バナー広告の余白（アプリ版だけ）。ads.ts が起動時に html.has-ad と --ad-h を付ける。
+   バナーは画面の下（セーフエリアの上）に重なるので、各画面の下の余白に「バナー高さ」を足す。
+   セーフエリアぶんは各画面の既存の padding-bottom（env(safe-area-inset-bottom)）が持っている。
+   shared/ は生成物なので、ここで上書きする。Web 版では has-ad が付かないので何も変わらない。 */
+html.has-ad .app {
+  padding-bottom: calc(20px + env(safe-area-inset-bottom) + var(--ad-h));
+}
+html.has-ad .game-screen {
+  padding-bottom: calc(8px + env(safe-area-inset-bottom) + var(--ad-h));
+}
+html.has-ad .overlay {
+  padding-bottom: calc(24px + env(safe-area-inset-bottom) + var(--ad-h));
+}
+html.has-ad .sheet {
+  max-height: min(calc(100dvh - 48px - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--ad-h)), 620px);
+}

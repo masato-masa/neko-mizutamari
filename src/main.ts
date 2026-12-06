@@ -1,6 +1,8 @@
 import './styles/base.css';
 import './styles/game.css';
 import './styles/menu.css';
+import './styles/ad.css';
+import { initAds } from './native/ads.ts';
 import { applyPalette, defsHtml } from './ui/art.ts';
 import { Router } from './ui/router.ts';
 import { Progress } from './ui/storage.ts';
@@ -8,6 +10,7 @@ import { renderGame } from './ui/screens/game.ts';
 import { renderHome } from './ui/screens/home.ts';
 import { renderSelect } from './ui/screens/select.ts';
 
+initAds(); // アプリ版だけ。下のバナー広告の余白を先に確保する（Web 版は何もしない）
 const app = document.querySelector<HTMLElement>('#app')!;
 document.body.insertAdjacentHTML('afterbegin', defsHtml());
 applyPalette(0);

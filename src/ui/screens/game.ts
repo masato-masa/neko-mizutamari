@@ -565,7 +565,10 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     }
     clearHint();
     const hh = hintFor(P, st, level.sol, allow);
-    if (hh.kind === 'done') return;
+    if (hh.kind === 'done') {
+      sfx.tap();
+      return;
+    }
     sfx.hint();
     hintsUsed++;
     curHint = hh;
@@ -608,14 +611,23 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     if (chip) {
       sfx.tap();
       flashColor(Number(chip.dataset.k));
-    } else if (el.closest('.back-btn')) deps.go({ screen: 'select' });
+    } else if (el.closest('.back-btn')) {
+      sfx.back();
+      deps.go({ screen: 'select' });
+    }
     else if (el.closest('.help-btn')) openHelpSheet();
     else if (el.closest('.settings-btn')) openSettingsSheet();
     else if (el.closest('.undo-btn')) undo();
     else if (el.closest('.retry-btn')) retry();
     else if (el.closest('.hint-btn')) doHint();
-    else if (el.closest('.next-btn') && next) deps.go({ screen: 'play', levelId: next });
-    else if (el.closest(".go-home")) deps.go({ screen: 'home' });
+    else if (el.closest('.next-btn') && next) {
+      sfx.tap();
+      deps.go({ screen: 'play', levelId: next });
+    }
+    else if (el.closest('.go-home')) {
+      sfx.back();
+      deps.go({ screen: 'home' });
+    }
   };
   const onKey = (ev: KeyboardEvent): void => {
     if (document.querySelector('.overlay:not([hidden]):not(.game-message)') || ev.ctrlKey || ev.metaKey) return;

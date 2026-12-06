@@ -32,7 +32,10 @@ export function renderHome(root: HTMLElement, deps: Deps): () => void {
     if (t.closest('.resume-btn')) {
       sfx.tap();
       deps.go({ screen: 'play', levelId: store.firstUncleared() });
-    } else if (t.closest('.select-btn')) deps.go({ screen: 'select' });
+    } else if (t.closest('.select-btn')) {
+      sfx.tap();
+      deps.go({ screen: 'select' });
+    }
     else if (t.closest('.settings-btn')) openSettingsSheet();
     else if (t.closest('.dev-pill')) openDevSheet(store, draw);
   };

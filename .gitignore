@@ -11,3 +11,18 @@ assets-src/
 .tmp/
 .dev.tmp.log
 .claude/
+
+# Capacitor
+dist-app/
+.env.app.local
+ios/App/Pods/
+ios/App/build/
+ios/DerivedData/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/capacitor-cordova-android-plugins/
+ios/capacitor-cordova-ios-plugins/
+ios/App/App/public/
+android/app/src/main/assets/public/
