@@ -276,7 +276,7 @@ sfx.clear = (): void => {
 };
 
 // ---- BGM ----
-// にゃんどくと同じ曲（Suno 製、src/assets/bgm/main.mp3）を <audio> でループする。
+// にゃんどくと同じ曲（Suno 有料プラン製「Lilting Garden Path」、ループ加工済み、src/assets/bgm/main.mp3）を <audio> でループする。
 // 効果音の入切（mizutamari:sfx）とは別に、BGM の入切（mizutamari:bgm）を持つ。?mute のときは鳴らさない。
 const BGM_GAIN = 0.1; // 効果音の下で、考えるのを邪魔しない小ささ（約 −20dB）
 const bgmUrl = Object.values(import.meta.glob('../assets/bgm/main.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>)[0];

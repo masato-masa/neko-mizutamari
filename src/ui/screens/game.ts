@@ -1,4 +1,5 @@
 import { COLORS, colorOfCount } from '../../colors.ts';
+import { maybeShowInterstitial } from '../../native/ads.ts';
 import { getLevel, nextLevelId, worldIndexOf, ALL_LEVELS } from '../../levels.ts';
 import { R, catCounts, errorsOf, hintFor, isSolved, levelAllow, puzOf, tipFor, type Errs, type Hint } from '../../logic.ts';
 import { applyPalette, artImg, artUrl, catCell, clearHtml, faceOf, pawCell, pawSvg, swatchSvg, xCell } from '../art.ts';
@@ -622,6 +623,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     else if (el.closest('.hint-btn')) doHint();
     else if (el.closest('.next-btn') && next) {
       sfx.tap();
+      maybeShowInterstitial(stageNo(level.id));
       deps.go({ screen: 'play', levelId: next });
     }
     else if (el.closest('.go-home')) {
