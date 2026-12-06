@@ -1,5 +1,6 @@
 // 遊びかた・設定・開発者メニュー。素の DOM で、開くときに作って body に足し、閉じるときに外す。
 import { demoSvg, pieceSvg } from './art.ts';
+import { openPrivacyOptions, privacyOptionsStore } from '../native/ads.ts';
 import { isBgmOn, isOn, setBgmOn, setOn, sfx } from './sfx.ts';
 import type { Progress } from './storage.ts';
 
@@ -51,8 +52,21 @@ export function openSettingsSheet(): void {
        <span>BGM</span>
        <button class="switch bgm-toggle" type="button" role="switch" aria-checked="${isBgmOn()}" aria-label="BGM の入切"></button>
      </div>
+     <button class="sheet-link privacy-btn" type="button" hidden>広告とプライバシーの設定</button>
      <button class="sheet-btn sheet-close" type="button">閉じる</button>`,
     (root) => {
+      // アプリ版で、UMP が必要と言った地域（EEA・英国など）にだけ出す。Web 版・日本では出ない。
+      const pb = root.querySelector<HTMLButtonElement>('.privacy-btn')!;
+      const showPb = (): void => {
+        if (!root.isConnected) unsub(); // シートが閉じたら購読をやめる
+        else pb.hidden = !privacyOptionsStore.getSnapshot();
+      };
+      const unsub = privacyOptionsStore.subscribe(showPb);
+      showPb();
+      pb.addEventListener('click', () => {
+        sfx.tap();
+        void openPrivacyOptions();
+      });
       const b = root.querySelector<HTMLButtonElement>('.bgm-toggle')!;
       b.addEventListener('click', () => {
         const next = !isBgmOn();
