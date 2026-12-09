@@ -167,15 +167,6 @@
 }
 
 /* ヒント */
-.hint-ring {
-  animation: ring 1s ease-in-out infinite;
-}
-@keyframes ring {
-  50% {
-    fill-opacity: 0.1;
-    stroke-opacity: 0.55;
-  }
-}
 .tool.need {
   animation: pulse 0.9s ease-in-out infinite;
 }
@@ -613,16 +604,6 @@
   font-weight: 700;
   color: var(--title);
 }
-.message-rank {
-  margin: -8px 0 12px;
-  color: var(--muted);
-  font-size: 13px;
-}
-.message-rank.up {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--title);
-}
 .message-trail {
   display: flex;
   justify-content: center;
@@ -697,7 +678,6 @@
   .sheen,
   .stage,
   .drip,
-  .hint-ring,
   .err-in,
   .err-ring,
   .tool.need,
