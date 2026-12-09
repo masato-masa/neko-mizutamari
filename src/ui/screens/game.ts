@@ -1,4 +1,5 @@
 import { COLORS, colorOfCount } from '../../colors.ts';
+import { createHintGate, hintBadgeValue } from '../shared/hint-quota.ts';
 import { maybeShowInterstitial } from '../../native/ads.ts';
 import { getLevel, nextLevelId, worldIndexOf, ALL_LEVELS } from '../../levels.ts';
 import { R, catCounts, errorsOf, hintFor, isSolved, levelAllow, puzOf, tipFor, type Errs, type Hint } from '../../logic.ts';
@@ -27,6 +28,9 @@ const PAD = 14; // 盤の ふちの 余白（px。にゃんどくと同じ白い
 const SVGNS = 'http://www.w3.org/2000/svg';
 const f1 = (n: number): string => (Math.round(n * 10) / 10).toString();
 const HINT = '#ff9d2e';
+/** ヒントは 1 ステージ 3 回まで無料。以降は広告（アプリ版のみ。Web 版は無制限）。 */
+const hintGate = createHintGate('mizutamari');
+
 export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () => void {
   const def = getLevel(levelId);
   if (!def) {
@@ -314,6 +318,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     window.clearTimeout(noteTimer);
     setMsg('');
     deps.store.record(level.id);
+    hintGate.forget(level.id);
     refresh();
     board.classList.add('solved');
     root.classList.add('is-cleared');
@@ -555,7 +560,14 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     return hh.rule < 0 ? hh.text : `${parts.join('、')} ― ${hh.name}`;
   };
   // ヒントは 2 段。1 回目 = 手筋の 名前と 見る 範囲、もう 1 回 おすと 答えの マスと わけ。2 段目は ヒントの 数に 数えない（ヒントの 数に 数えない）。
-  const doHint = (): void => {
+  const updateHintBadge = (): void => {
+    const v = hintBadgeValue(hintGate.left(level.id));
+    const btn = q<HTMLButtonElement>('.hint-btn');
+    if (v === undefined) delete btn.dataset.hintLeft;
+    else btn.dataset.hintLeft = v;
+  };
+  updateHintBadge();
+  const doHint = async (): Promise<void> => {
     if (cleared) return;
     if (curHint && curHint.kind === 'move' && hintStage === 1) {
       hintStage = 2;
@@ -565,6 +577,10 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
       armHint();
       return;
     }
+    // 新しいヒントを出すときだけ回数を使う（2 段目の「答え」は数えない）。枠が切れていたら広告の案内。
+    const okHint = await hintGate.request(level.id);
+    updateHintBadge();
+    if (!okHint || cleared) return;
     clearHint();
     const hh = hintFor(P, st, level.sol, allow);
     if (hh.kind === 'done') {
@@ -621,7 +637,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     else if (el.closest('.settings-btn')) openSettingsSheet();
     else if (el.closest('.undo-btn')) undo();
     else if (el.closest('.retry-btn')) retry();
-    else if (el.closest('.hint-btn')) doHint();
+    else if (el.closest('.hint-btn')) void doHint();
     else if (el.closest('.next-btn') && next) {
       sfx.tap();
       maybeShowInterstitial(stageNo(level.id));

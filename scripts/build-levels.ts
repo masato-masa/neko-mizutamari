@@ -10,19 +10,21 @@ import { hash2, mulberry32 } from '../src/rng.ts';
 import { PLAN } from './plan.ts';
 import { hardOf } from './hard.ts';
 import { attempt, why } from './attempt.ts';
+import { sameAdj } from './tidy.ts';
 
 const SEED = 20261204;
 const NW = 10; // ワールド数
 const L = 10; // 1 ワールドの 面数
 const NL = NW * L;
 const NEWT_W = 30; // その ワールドの 新手筋を 使わない 面（2〜5 面目）の 重み
-const ODDS_W = 8; // 前の 面より でたらめ成功率が 下がる 分の 重み
+const ODDS_W = 200; // 前の 面より でたらめ成功率が 下がる 分の 重み
 const T_W = 0.7; // ねらいの 成功率との ずれ
-const H_W = 6; // ねらいの 難しさ（面 0〜99 で 直線に ふえる）との ずれ（log）
-const GROW = 1.15; // 同じ ワールドの 中で、前の 面より これだけ 難しく したい（重み。条件では ない）
+const H_W = 45; // ねらいの 難しさ（面 0〜99 で 直線に ふえる）との ずれ（log）
+const GROW = 1.25; // 同じ ワールドの 中で、前の 面より これだけ 難しく したい（重み。条件では ない）
 const STEEP = 1.45; // これより 上がる 急な 山は 避ける（重み）
 const BIG_W = 6; // 3 マス以上の エリアの 割合が ねらい（BIG_T）に 足りない 分の 重み（条件では ない）
 const BIG_T = 0.6;
+const SAME_W = 40; // となりあう エリアが 同じ 色（= 同じ ねこの 数）で 接している 組 1 つごとの 重み（ほぼ 条件。W1・W2 は 構造上 0 に できない 面が ある ので 条件には しない）
 const ZERO_W = 1.5; // ねこ 0 ひきの エリア 1 つごとの 重み（なるべく 避ける。条件では ない）
 const bigOf = (d: LevelDef): number => {
   const sz = new Array<number>(d.k.length).fill(0);
@@ -80,6 +82,19 @@ function combine(): void {
     }
   };
   const pools: Cand[][][] = Array.from({ length: NW }, (_, i) => i + 1).map(load);
+  // tidy-pools.ts が 作った「境を 動かして 同じ 色の 接触を 減らした 候補」が あれば それを 使う（元の 候補も 残す）
+  pools.forEach((wp, wi) =>
+    wp.forEach((cs, j) => {
+      for (const suf of ['tidy', 'tidy2']) {
+        try {
+          const t = JSON.parse(readFileSync(here(`./lv-w${wi + 1}.${j + 1}.${suf}.json`), 'utf8')) as Cand[];
+          cs.push(...t.map((x) => ({ def: x.def, hard: x.hard, odds: x.odds })));
+        } catch {
+          /* tidy していない 面は 元の 候補だけ */
+        }
+      }
+    }),
+  );
   const lv: Cand[][] = pools.flat();
   for (const cs of lv) for (const c of cs) c.hard = hardOf(c.def); // 重みを 変えても 古い 値を 使わない
   const med = (a: number[]): number => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)]!;
@@ -93,7 +108,10 @@ function combine(): void {
   const unary = (t: number, c: Cand): number => {
     const j = t % L;
     let u = T_W * Math.abs(c.odds - oddsT(t)) + H_W * Math.abs(Math.log(Math.max(0.5, c.hard) / hardT(t)));
-    u += BIG_W * Math.max(0, BIG_T - bigOf(c.def)) + ZERO_W * c.def.k.filter((x) => x === 0).length;
+    u += BIG_W * Math.max(0, BIG_T - bigOf(c.def)) + ZERO_W * c.def.k.filter((x) => x === 0).length + SAME_W * sameAdj(c.def);
+    // W7 以降は 難しさの 平均が 下がらない よう ワールドごとに 下限を 持つ（W7 → W10 で ゆるやかに 上げる）
+    if (t >= 65 && t < 70) u += 3 * Math.max(0, c.hard - 25); // 66〜70 面目は 次の ワールドへ ゆるやかに つなぐ ため 上げすぎない
+    if (t >= 70) u += 4 * Math.max(0, [25.5, 26.8, 27.4][Math.floor(t / L) - 7]! - c.hard);
     const nd = need0(t);
     if (j > 0 && nd !== undefined && !c.def.use.includes(nd)) u += NEWT_W;
     return u;
@@ -101,7 +119,7 @@ function combine(): void {
   const trans = (t: number, a: Cand, b: Cand): number => {
     let c = ODDS_W * Math.max(0, a.odds - b.odds);
     if (t > 0) {
-      c += 12 * Math.max(0, Math.log(a.hard / b.hard));
+      c += 150 * Math.max(0, Math.log(a.hard / b.hard));
       c += 8 * Math.max(0, Math.log(b.hard / a.hard) - Math.log(STEEP));
       c += 1.5 * Math.abs(Math.log(b.hard / (a.hard * GROW)));
     }
