@@ -546,7 +546,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
       flashColor(Number(chip.dataset.k));
     } else if (el.closest('.back-btn')) {
       sfx.back();
-      deps.go({ screen: 'select' });
+      deps.go({ screen: 'home' }); // 戻る = タイトル（ステージ選択は経由しない）
     }
     else if (el.closest('.help-btn')) openHelpSheet();
     else if (el.closest('.settings-btn')) openSettingsSheet();
