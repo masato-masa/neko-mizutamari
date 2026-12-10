@@ -2,7 +2,7 @@ import { COLORS, colorOfCount } from '../../colors.ts';
 import { createHintGate, hintBadgeValue } from '../shared/hint-quota.ts';
 import { maybeShowInterstitial } from '../../native/ads.ts';
 import { getLevel, nextLevelId, worldIndexOf, ALL_LEVELS } from '../../levels.ts';
-import { catCounts, errorsOf, hintFor, isSolved, levelAllow, puzOf, type Errs } from '../../logic.ts';
+import { autoCross, catCounts, errorsOf, hintFor, isSolved, levelAllow, puzOf, type Errs } from '../../logic.ts';
 import { applyPalette, artImg, artUrl, catCell, clearHtml, faceOf, pawCell, pawSvg, swatchSvg, xCell } from '../art.ts';
 import { iconBack, iconGear, iconHelp, iconHint, iconReset, iconUndo } from '../icons.ts';
 import { openHelpSheet, openSettingsSheet } from '../sheets.ts';
@@ -158,12 +158,15 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     for (let i = 0; i < P.N; i++)
       mk('rect', { x: ox(i) + gap / 2, y: oy(i) + gap / 2, width: t - gap, height: t - gap, rx: Math.max(4, t * 0.17), fill: COLORS[pc[P.rm[i]!]!]!.hex, 'data-role': 'cell', 'data-cell': i }, gBg);
   };
+  let auto: Uint8Array = new Uint8Array(P.N);
   const drawMarks = (): void => {
     gX.replaceChildren();
+    auto = autoCross(P, st);
     for (let i = 0; i < P.N; i++) {
-      if (st[i] !== 1) continue;
+      const isAuto = st[i] === 0 && auto[i] === 1; // 自動 ×（派生表示。うすく 見せる）
+      if (st[i] !== 1 && !isAuto) continue;
       const bad = errs.cells.has(i);
-      const e = mk('g', { transform: `translate(${ox(i)} ${oy(i)})`, 'data-role': 'x', 'data-cell': i }, gX);
+      const e = mk('g', isAuto ? { transform: `translate(${ox(i)} ${oy(i)})`, opacity: 0.45, 'data-role': 'x-auto', 'data-cell': i } : { transform: `translate(${ox(i)} ${oy(i)})`, 'data-role': 'x', 'data-cell': i }, gX);
       const inner = mk('g', { class: `x-in${freshX.has(i) ? ' pop' : ''}` }, e);
       inner.innerHTML = xCell(t, bad);
     }
@@ -368,6 +371,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
         snap();
         snapped = true;
       }
+      if (v === 1 && st[i] === 0 && auto[i]) return; // 自動 × の 上は なぞっても 手動 × に しない
       if (v === 1 && st[i] !== 1) freshX.add(i);
       st[i] = v;
       afterEdit(v);
@@ -435,7 +439,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     const i = cleared ? -1 : d.up(x, y);
     if (i < 0) return;
     snap();
-    st[i] = (st[i]! + 1) % 3;
+    st[i] = st[i] === 0 && auto[i] ? 2 : (st[i]! + 1) % 3; // 自動 × の マスは × と 同じ あつかい（つぎは ねこ）
     if (st[i] === 2) freshC.add(i);
     else if (st[i] === 1) freshX.add(i);
     afterEdit(st[i]!);

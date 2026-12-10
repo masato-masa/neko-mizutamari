@@ -515,6 +515,28 @@ export function errorsOf(p: Puz, val: ArrayLike<number>): Errs {
   return { cells, regs };
 }
 
+// ---------------------------------------------------------------- 自動 ×
+/**
+ * ルールだけで ×（ねこが いない）と きまる マス（1 = 自動 ×）。盤の 状態から 毎回 求める 派生表示で、保存・履歴・ヒント・検算には 使わない。
+ *  1. ねこの 周りの 8 マス（ねこは 隣り合えない）
+ *  2. ねこの 数が 目標に 達した エリアの 残りの マス
+ * 手動の × は 数えない（空きマスだけが 対象）。連鎖の 推論は しない。
+ */
+export function autoCross(p: Puz, val: ArrayLike<number>): Uint8Array {
+  const out = new Uint8Array(p.N);
+  const cnt = new Int16Array(p.nR);
+  for (let i = 0; i < p.N; i++) if (val[i] === 2) cnt[p.rm[i]!]!++;
+  for (let i = 0; i < p.N; i++) {
+    if (val[i] === 2) {
+      for (let d = 0; d < 8; d++) {
+        const y = p.nb[i * 8 + d]!;
+        if (y >= 0 && val[y] === 0) out[y] = 1;
+      }
+    } else if (val[i] === 0 && cnt[p.rm[i]!]! >= p.k[p.rm[i]!]!) out[i] = 1;
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- ヒント
 export type Hint =
   | { kind: 'done' }
