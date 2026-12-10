@@ -536,15 +536,17 @@ export function hintFor(p: Puz, val: Int8Array, sol: string, allow: number): Hin
     const m = RULE_BY_ID[f.rule]!;
     const text = f.infs[0]!.text ?? m.text;
     const why = [...new Set(f.infs.flatMap((x) => x.why))];
-    const regs = [...new Set(f.infs.flatMap((x) => x.regs))];
+    // ヒント 1 回 = 1 箇所。同時に きまる マスが 複数でも、盤の 上から 左の 順で 先頭の 1 マスだけ 進める（のこりは 次の ヒント）
+    const first = f.infs.reduce((a, b) => (b.cell < a.cell ? b : a));
+    const regs = [...new Set(first.regs)];
     return {
       kind: 'move',
       rule: f.rule,
       name: m.name,
       text,
       cells: why,
-      cats: f.infs.filter((x) => x.v === 2).map((x) => x.cell),
-      nots: f.infs.filter((x) => x.v === 1).map((x) => x.cell),
+      cats: first.v === 2 ? [first.cell] : [],
+      nots: first.v === 1 ? [first.cell] : [],
       regs,
     };
   }
