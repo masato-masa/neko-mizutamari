@@ -40,7 +40,7 @@
 ・盤は色のエリアに分かれていて、エリアごとに「置くねこの数」が決まっています。
 ・ねこは、まわり 8 マス（ななめも）で、となりあって置けません。
 ・すべての色で数が合えばクリアです。
-・タップで「なし→×→ねこ」と切りかわります。なぞると、まとめて × をつけられます。
+・タップで × をつけたり消したりでき、すばやく 2 回タップ（ダブルタップ）すると猫を置けます。なぞると、まとめて × をつけられます。
 
 ■ 特長
 ・運ではなく、考えれば必ず解ける。どの面も答えはひとつだけ。
@@ -56,7 +56,7 @@
 ・かわいい絵が好きな人
 
 ■ 広告について
-無料で遊べるよう、画面の下にバナー広告を表示し、ステージクリア後にも広告を表示することがあります（ゲーム中の盤面やボタンには重なりません）。
+無料で遊べるよう、画面の下にバナー広告を表示し、ステージクリア後にも広告を表示することがあります（ゲーム中の盤面やボタンには重なりません）。ヒントは 1 ステージに 3 回まで無料です。4 回目からは、動画広告（リワード広告）を見ると使えます（見るかどうかは自分で選べます）。
 ```
 
 ## スクリーンショット
@@ -75,8 +75,8 @@
 ねこのいろさがし (Nyandoku-style logic puzzle family; this app is an independent game with its own rules, levels and art).
 The player places cats in colored areas so that each area holds its required number of cats and no two cats touch, including diagonally. Every puzzle has exactly one solution and can be solved by logic alone.
 It is a free, single-player, offline-capable game with 100 hand-ordered, solver-verified levels, native haptics, original art and bundled music/sound. No login or account is required, there is no user-generated content, and there are no In-App Purchases.
-How to use: Launch the app, tap "Start" (or choose a stage) and tap cells to cycle between empty, cross and cat. Progress is saved on the device only.
-Ads: Google AdMob banner ads are shown in a fixed strip at the bottom of the screen (reserved so they never overlap the board or buttons), and interstitial ads only after clearing a stage (from stage 4, every 3 clears), never during play. The app shows the Google UMP consent form where required and the App Tracking Transparency prompt on first launch. The game is fully playable if tracking is denied.
+How to use: Launch the app, tap "Start" (or choose a stage) and tap a cell to add or remove a cross, and double-tap quickly to place a cat. Progress is saved on the device only.
+Ads: Google AdMob banner ads are shown in a fixed strip at the bottom of the screen (reserved so they never overlap the board or buttons), and interstitial ads only after clearing a stage (from stage 4, every 3 clears), never during play. The app shows the Google UMP consent form where required and the App Tracking Transparency prompt on first launch. The game is fully playable if tracking is denied. Hints: each stage includes 3 free hints; from the 4th hint in a stage, the player can choose to watch an optional rewarded video ad (Google AdMob) to get another hint. Nothing happens unless the player taps the hint button and agrees, and if no ad is available the hint is simply given for free.
 External services: Google AdMob and Google User Messaging Platform only. The game itself runs entirely on the device.
 Regional differences: none; the app works identically in all regions where it is available (the consent message is shown only where legally required). Ads may be limited during review because the AdMob store link can only be completed after the app is published.
 Regulated industry / third-party material: none.
