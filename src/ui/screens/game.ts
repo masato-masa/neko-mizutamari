@@ -98,7 +98,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
       </header>
       <div class="board-wrap">
         <div class="legend" role="group" aria-label="色ごとの猫の数">${chips}</div>
-        <div class="stage"><svg class="board" xmlns="${SVGNS}" role="img" aria-label="盤。マスをタップして × → 猫の順に切り替える。なぞると × をまとめてつけられる"></svg></div>
+        <div class="stage"><svg class="board" xmlns="${SVGNS}" role="img" aria-label="盤。マスをタップで × の付け外し、素早く 2 回タップで猫を置く。なぞると × をまとめてつけられる"></svg></div>
         <p class="msg" aria-live="polite"></p>
       </div>
       <p class="sr-only" aria-live="polite"></p>
@@ -354,10 +354,11 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   };
 
   // ---- ポインタ ----（判定は ui/touch.ts。測定は scripts/touch-sim.ts）
-  //   タップ: なし → × → ねこ → なし。なぞる: × を まとめて つける（はじめの マスが × なら まとめて けす）。ねこの マスは なぞっても かわらない。
+  //   タップ: なし ⇄ ×（つける・けす）。すばやく 2 回タップ: ねこ。なぞる: × を まとめて つける（はじめの マスが × なら まとめて けす）。ねこの マスは なぞっても かわらない。
   let stroke: Stroke | null = null;
   let downId = -1;
   let snapped = false;
+  let lastTap: { i: number; at: number; changed: boolean } | null = null;
   const env: Env = {
     t: 36,
     w,
@@ -438,10 +439,28 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     const [x, y] = local(ev);
     const i = cleared ? -1 : d.up(x, y);
     if (i < 0) return;
+    // 1 回タップは × の付け外し、素早い 2 回タップ（ダブルタップ）で猫を置く（2026-12-11）。
+    // 1 回目はその場で反映し、2 回目が同じマスなら 1 回目を取り消して猫にする（すでに猫なら消す）。
+    const now = performance.now();
+    const prev = lastTap;
+    if (prev && prev.i === i && now - prev.at < 320) {
+      lastTap = null;
+      if (prev.changed && undoStack.length) st = Int8Array.from(undoStack.pop()!);
+      snap();
+      st[i] = st[i] === 2 ? 0 : 2;
+      if (st[i] === 2) freshC.add(i);
+      afterEdit(st[i]!);
+      return;
+    }
+    const cur = st[i]!;
+    if (cur === 0 && auto[i]) {
+      lastTap = { i, at: now, changed: false }; // 自動 ×（ルールで決まる印）は手動の印ではないので、1 回タップでは何も起きない
+      return;
+    }
     snap();
-    st[i] = st[i] === 0 && auto[i] ? 2 : (st[i]! + 1) % 3; // 自動 × の マスは × と 同じ あつかい（つぎは ねこ）
-    if (st[i] === 2) freshC.add(i);
-    else if (st[i] === 1) freshX.add(i);
+    st[i] = cur === 0 ? 1 : 0;
+    if (st[i] === 1) freshX.add(i);
+    lastTap = { i, at: now, changed: true };
     afterEdit(st[i]!);
   };
   const onCancel = (ev: PointerEvent): void => {
